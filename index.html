@@ -1200,7 +1200,7 @@ function mergeRemote(R) {
   const rs = R.settings;
   // un dispositivo appena collegato prende nome e chiave API dagli altri se non li ha ancora
   if (rs && !((rs.mod || 0) > (S.settings.smod || 0))) { let f = false; if (!S.settings.key && rs.key) { S.settings.key = rs.key; f = true; } if (!S.settings.name && rs.name) { S.settings.name = rs.name; f = true; } if (f) { changed = true; resnap(); } }
-  if (rs && (rs.mod || 0) > (S.settings.smod || 0)) { Object.assign(S.settings, { key: rs.key || S.settings.key, name: rs.name ?? S.settings.name, every: rs.every ?? S.settings.every, host: rs.host || S.settings.host, smod: rs.mod }); changed = true; schedule(); }
+  if (rs && (rs.mod || 0) > (S.settings.smod || 0)) { Object.assign(S.settings, { key: rs.key || S.settings.key, name: rs.name || S.settings.name, every: rs.every ?? S.settings.every, host: rs.host || S.settings.host, smod: rs.mod }); changed = true; schedule(); }
   return changed;
 }
 async function gh(path, opt = {}) {
@@ -1243,7 +1243,14 @@ async function syncNow(manual) {
     S.settings.lastSync = Date.now(); S.settings.syncErr = ''; resnap(); persist();
     if (manual) toast('Sincronizzato · ' + S.flights.filter(f => !f.sample).length + ' voli');
   } catch (e) { S.settings.syncErr = e.message; persist(); if (manual) toast(e.message); }
-  finally { syncing = false; syncBadge(); if (sbg.classList.contains('on') && $('#syncBox')) syncBox(); }
+  finally {
+    syncing = false; syncBadge();
+    if (sbg.classList.contains('on') && $('#syncBox')) {
+      syncBox();
+      // se il profilo è aperto, mostra subito nome e chiave arrivati dagli altri dispositivi
+      [['#sN', 'name'], ['#sK', 'key']].forEach(([id, k]) => { const i = $(id); if (i && !i.value && S.settings[k] && document.activeElement !== i) i.value = S.settings[k]; });
+    }
+  }
 }
 function syncBadge() {
   const a = $('#hMe'); if (!a) return;
@@ -1295,14 +1302,14 @@ function openSettings() {
     <label class="f" for="sH">Host API (avanzato)</label><input class="in" id="sH" value="${esc(s.host)}" autocomplete="off">
     <div class="btns"><button class="btn p" id="sS">Salva</button></div>
     <p class="hint" style="text-align:center;margin-top:18px">${S.flights.length} voli salvati su questo dispositivo</p>`);
-  syncBox();
+  syncBox(); if (S.settings.gh) syncNow(false);
   $('#sNo').onclick = async () => { if (s.notify) { s.notify = false; save(); return openSettings(); } try { const p = await Notification.requestPermission(); s.notify = p === 'granted'; save(); toast(s.notify ? 'Notifiche attivate' : 'Permesso negato: abilitale in Impostazioni di iOS'); } catch (e) { toast('Notifiche non disponibili qui'); } openSettings(); };
   $('#sX').onclick = async () => {
     const blob = new Blob([JSON.stringify({ flights: S.flights.filter(f => !f.sample) })], { type: 'application/json' }), name = `contrail-backup-${todayLocal()}.json`, file = new File([blob], name, { type: 'application/json' });
     try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); return; } } catch (e) { if (e.name === 'AbortError') return; }
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 3000);
   };
-  $('#sS').onclick = () => { s.name = $('#sN').value.trim(); s.key = $('#sK').value.trim(); s.host = $('#sH').value.trim() || 'aerodatabox.p.rapidapi.com'; s.every = +$('#sE').value; save(); schedule(); closeSheet(); render(); toast('Salvato'); if (s.key) refreshAll(true); };
+  $('#sS').onclick = () => { s.name = $('#sN').value.trim() || s.name; s.key = $('#sK').value.trim() || s.key; s.host = $('#sH').value.trim() || 'aerodatabox.p.rapidapi.com'; s.every = +$('#sE').value; save(); schedule(); closeSheet(); render(); toast('Salvato'); if (s.key) refreshAll(true); };
 }
 
 async function sharePassport() {

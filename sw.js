@@ -1,6 +1,6 @@
 // Service worker: rende l'app installabile e utilizzabile offline.
 // Le chiamate all'API dei voli non vengono mai salvate in cache.
-const CACHE = 'contrail-v13';
+const CACHE = 'contrail-v14';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './airports.json', './earth.jpg', './globe.gl.min.js', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
