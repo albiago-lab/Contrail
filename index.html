@@ -185,7 +185,8 @@ body.in-detail .dtool{display:flex}
 .pill2 button{width:64px;height:58px;display:grid;place-items:center}.pill2 svg{width:26px;height:26px}
 .shareb{pointer-events:auto;display:flex;align-items:center;gap:10px;height:66px;padding:0 26px;border-radius:99px;background:var(--blue);color:#fff;font-weight:700;font-size:19px;box-shadow:0 10px 30px rgba(10,132,255,.35),inset 0 1px 0 rgba(255,255,255,.3)}
 .shareb svg{width:24px;height:24px}
-.det>.ph{position:sticky;top:0;z-index:4;background:var(--panel);margin:-26px -20px 16px;padding:22px 20px 14px;border-radius:38px 38px 0 0;border-bottom:1px solid var(--line)}
+.panel.det,.right.det{padding-top:0!important}
+.det>.ph{position:sticky;top:0;z-index:4;background:var(--panel);margin:0 -20px 16px;padding:22px 20px 14px;border-radius:38px 38px 0 0;border-bottom:1px solid var(--line)}
 .dh{flex:1;min-width:0}.dh .k{font-size:14px;color:var(--mute2);font-weight:600;letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dh .t{font-size:20px;font-weight:700;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .sb{border-radius:22px;padding:14px 18px;margin-bottom:22px;border:1px solid;display:grid;gap:2px}
@@ -243,7 +244,6 @@ body.in-detail .dtool{display:flex}
 .right,.kpi,.ltabs{display:none}
 body.desk .panel{position:fixed;z-index:5;left:16px;top:16px;bottom:16px;width:400px;margin:0;min-height:0;max-width:none;border-radius:30px;overflow:auto;padding:18px 20px 30px;box-shadow:0 20px 60px rgba(0,0,0,.55);background:rgba(28,28,30,.92);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
 body.desk .right{display:block;position:fixed;z-index:5;right:16px;top:16px;bottom:16px;width:456px;border-radius:30px;overflow:auto;padding:26px 20px 110px;background:rgba(28,28,30,.92);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);box-shadow:0 20px 60px rgba(0,0,0,.55)}
-body.desk .right.det{padding-top:26px}
 body.desk .det>.ph{border-radius:30px 30px 0 0;background:#1f1f21}
 body.desk .dock{display:none}
 body.desk .dtool{left:auto;right:16px;width:456px;bottom:28px;padding:0 20px}
@@ -269,6 +269,20 @@ body.desk .kpi .nx{grid-column:1/-1}
 body.desk .kpi .k.x{display:none}
 @media (min-width:1700px){body.desk .kpi{grid-template-columns:repeat(6,minmax(0,1fr));max-width:900px}body.desk .kpi .k.x{display:block}}
 body.desk .pp .v{font-size:36px}body.desk .pp .v.s{font-size:28px}
+.photo{border-radius:24px;overflow:hidden;margin:22px 0 0;background:var(--card);border:1.5px solid rgba(255,255,255,.12)}
+.photo img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;background:#111}
+.photo .pcap{display:grid;gap:2px;padding:12px 16px}.photo .pcap b{font-size:17px}.photo .pcap span{font-size:13px;color:var(--mute)}.photo .pcap a{color:var(--mute2)}
+.photo.noimg{display:flex;align-items:center;gap:14px;padding:14px 16px}.photo.noimg>div{flex:1;display:grid;gap:2px}.photo.noimg span{color:var(--mute);font-size:14px}.photo.noimg .btn{flex:none;padding:0 16px;min-height:44px}
+body.desk .chips{flex-wrap:wrap;overflow:visible;margin:0;padding:2px 0 4px;gap:6px}
+body.desk .chip{min-height:38px;padding:0 14px;font-size:16px}body.desk .chip.ico{width:38px}
+body.desk .pp .g{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:16px 14px}
+body.desk .pp .v{font-size:30px}body.desk .pp .v.s{font-size:24px}
+.aptl{transform:translateY(-18px);pointer-events:auto}
+.aptl button{font:700 11px/1 -apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:.04em;color:#fff;background:rgba(20,22,28,.72);border:1px solid rgba(255,255,255,.22);border-radius:7px;padding:4px 6px;cursor:pointer;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);white-space:nowrap}
+.aptl button:hover{background:rgba(10,132,255,.85);border-color:#fff}
+.aptl.on button{background:#ff8a00;border-color:#ffd29a;color:#1a0d00;font-size:13px;padding:5px 8px}
+.sd .ap{cursor:pointer}.sd .ap:hover{color:var(--sky)}
+.aptbadge{width:48px;height:48px;border-radius:14px;background:#ff8a00;color:#1a0d00;display:grid;place-items:center;font-weight:800;font-size:15px;letter-spacing:-.01em;flex:none}
 .toast{position:fixed;left:50%;top:calc(var(--sat) + 10px);transform:translateX(-50%);z-index:90;border-radius:20px;padding:12px 18px;max-width:92vw;font-size:15px;display:none}
 .toast.on{display:block;animation:up .25s ease-out}
 .spin{display:inline-block;width:18px;height:18px;border:2px solid rgba(255,255,255,.2);border-top-color:#fff;border-radius:50%;animation:sp 1s linear infinite;vertical-align:-3px}
@@ -306,8 +320,8 @@ body.desk .pp .v{font-size:36px}body.desk .pp .v.s{font-size:28px}
 {
 /* ================= Stato ================= */
 const KEY = 'voli.v1';
-const S = { flights: [], settings: { key: '', host: 'aerodatabox.p.rapidapi.com', notify: false, every: 60, name: '' } };
-try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) { S.flights = s.flights || []; Object.assign(S.settings, s.settings || {}); } } catch (e) {}
+const S = { flights: [], photos: {}, settings: { key: '', host: 'aerodatabox.p.rapidapi.com', notify: false, every: 60, name: '' } };
+try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) { S.flights = s.flights || []; S.photos = s.photos || {}; Object.assign(S.settings, s.settings || {}); } } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('Spazio sul dispositivo esaurito'); } };
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -418,12 +432,40 @@ function mkData(o) {
 async function api(num, date) {
   const { key, host } = S.settings;
   if (!key) throw new Error('Inserisci la chiave API nelle impostazioni (tocca il tuo profilo in alto).');
-  const r = await fetch(`https://${host}/flights/number/${encodeURIComponent(num)}/${date}?withAircraftImage=false&withLocation=true`, { headers: { 'X-RapidAPI-Key': key, 'X-RapidAPI-Host': host } });
+  const r = await fetch(`https://${host}/flights/number/${encodeURIComponent(num)}/${date}?withAircraftImage=true&withLocation=true`, { headers: { 'X-RapidAPI-Key': key, 'X-RapidAPI-Host': host } });
   if (r.status === 204 || r.status === 404) return [];
   if (r.status === 401 || r.status === 403) throw new Error('Chiave API non valida o non abbonata ad AeroDataBox.');
   if (r.status === 429) throw new Error('Limite di richieste del piano raggiunto.');
   if (!r.ok) throw new Error(`Errore del servizio (${r.status}).`);
   const j = await r.json(); return Array.isArray(j) ? j : [j];
+}
+async function apiGet(path) {
+  const { key, host } = S.settings;
+  if (!key) throw new Error('Inserisci la chiave API nelle impostazioni (tocca il tuo profilo in alto).');
+  const r = await fetch(`https://${host}${path}`, { headers: { 'X-RapidAPI-Key': key, 'X-RapidAPI-Host': host } });
+  if (r.status === 204 || r.status === 404) return null;
+  if (r.status === 401 || r.status === 403) throw new Error('Chiave API non valida o piano non abilitato per questa richiesta.');
+  if (r.status === 429) throw new Error('Limite di richieste del piano raggiunto.');
+  if (r.status === 400) throw new Error('Il servizio non ha dati per questa data (troppo indietro o troppo avanti nel tempo).');
+  if (!r.ok) throw new Error(`Errore del servizio (${r.status}).`);
+  return r.json();
+}
+// Ricerca per tratta: partenze dall'aeroporto di origine nel giorno indicato (2 finestre da 12 ore), filtrate per destinazione
+async function apiRoute(from, to, date) {
+  const q = '?direction=Departure&withLeg=true&withCancelled=true&withCodeshared=false&withCargo=false&withPrivate=false&withLocation=false';
+  const parts = await Promise.all([[`${date}T00:00`, `${date}T11:59`], [`${date}T12:00`, `${date}T23:59`]].map(([a, b]) => apiGet(`/flights/airports/iata/${from}/${a}/${b}${q}`)));
+  const all = parts.flatMap(j => (j && j.departures) || []);
+  const seen = new Set();
+  return all.filter(d => d.arrival && apt(d.arrival).iata === to).filter(d => { const k = d.number + (d.departure && d.departure.scheduledTime && d.departure.scheduledTime.utc); if (seen.has(k)) return false; seen.add(k); return true; })
+    .sort((a, b) => (ut(a.departure.scheduledTime) || 0) - (ut(b.departure.scheduledTime) || 0));
+}
+async function loadPhoto(reg, quiet) {
+  S.photos = S.photos || {};
+  try {
+    const j = await apiGet(`/aircrafts/reg/${encodeURIComponent(reg)}/image/beta`);
+    S.photos[reg] = j && j.url ? { url: j.url, web: j.webUrl || '', author: j.author || '', lic: j.license || '', t: Date.now() } : { none: true, t: Date.now() };
+    save();
+  } catch (e) { if (!quiet) toast(e.message); }
 }
 async function apiDelays(num) {
   const { key, host } = S.settings;
@@ -480,7 +522,21 @@ async function refreshAll(quiet) {
 }
 
 /* ================= Globo 3D ================= */
-let G = null;
+let G = null, aptEls = {}, dcl = 0;
+// nasconde le sigle che si sovrappongono, tenendo quelle più importanti (selezionate e più visitate)
+function declutter() {
+  if (!G) return; dcl = 0;
+  const items = Object.values(aptEls).filter(o => o.el.isConnected).sort((a, b) => (b.d.on - a.d.on) || (b.d.n - a.d.n));
+  const placed = [];
+  for (const o of items) {
+    const p = G.getScreenCoords(o.d.lat, o.d.lng, .004), w = o.d.on ? 46 : 38, h = o.d.on ? 24 : 20;
+    const r = { x: p.x - w / 2, y: p.y - 18 - h / 2, w, h };
+    const hit = placed.some(q => r.x < q.x + q.w + 2 && r.x + r.w + 2 > q.x && r.y < q.y + q.h + 2 && r.y + r.h + 2 > q.y);
+    o.el.style.visibility = hit ? 'hidden' : '';
+    if (!hit) placed.push(r);
+  }
+}
+const scheduleDeclutter = () => { if (!dcl) dcl = requestAnimationFrame(declutter); };
 const gEl = $('#globe');
 function initGlobe() {
   try {
@@ -491,10 +547,21 @@ function initGlobe() {
       .arcAltitudeAutoScale(.38).arcDashLength('dl').arcDashGap('dg').arcDashAnimateTime('dt').arcsTransitionDuration(600)
       .pointLat('lat').pointLng('lng').pointColor(() => '#b9d7ff').pointRadius('r').pointAltitude(.004).pointsMerge(false).pointsTransitionDuration(0)
       .labelLat('lat').labelLng('lng').labelText('t').labelSize(2.4).labelDotRadius(0).labelColor(() => '#ffffff').labelResolution(3).labelAltitude(.01)
-      .htmlLat('lat').htmlLng('lng').htmlAltitude(.02).htmlElement(d => { const e = document.createElement('div'); e.className = 'plane'; e.innerHTML = `<svg viewBox="0 0 24 24" width="26" height="26" style="transform:rotate(${d.h}deg)" fill="currentColor"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>`; return e; });
+      .htmlLat('lat').htmlLng('lng').htmlAltitude(d => d.kind === 'apt' ? .004 : .02).htmlElement(d => {
+        const e = document.createElement('div');
+        if (d.kind === 'apt') {
+          aptEls[d.t] = { el: e, d };
+          e.className = 'aptl' + (d.on ? ' on' : ''); e.innerHTML = `<button type="button" title="${esc(d.name)}">${esc(d.t)}</button>`;
+          e.firstChild.addEventListener('click', ev => { ev.stopPropagation(); openAirport(d.t); });
+          e.firstChild.addEventListener('pointerdown', ev => ev.stopPropagation());
+          return e;
+        }
+        e.className = 'plane'; e.innerHTML = `<svg viewBox="0 0 24 24" width="26" height="26" style="transform:rotate(${d.h}deg)" fill="currentColor"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>`; return e; })
+      .htmlElementVisibilityModifier((el, v) => { el.style.opacity = v ? '' : '0'; el.style.pointerEvents = v ? '' : 'none'; })
+      .onPointClick(p => openAirport(p.t));
     G.renderer().setPixelRatio(Math.min(2, devicePixelRatio || 1));
     const c = G.controls(); c.enableZoom = true; c.autoRotate = true; c.autoRotateSpeed = .25; c.minDistance = 130; c.maxDistance = 900;
-    c.addEventListener('start', () => { c.autoRotate = false; });
+    c.addEventListener('start', () => { c.autoRotate = false; }); c.addEventListener('change', scheduleDeclutter);
     sizeGlobe(); addEventListener('resize', sizeGlobe);
   } catch (e) { G = null; }
 }
@@ -528,26 +595,33 @@ function routeArc(d, kind) {
 let lastCam = '';
 function showOnGlobe(list, style, focus) {
   if (!G) return;
-  const sel = detailId && byId(detailId) ? byId(detailId).data : null;
+  const sel = detailId && byId(detailId) ? byId(detailId).data : null, A0 = !sel && aptSel;
+  const touches = d => code(apt(d.departure)) === A0 || code(apt(d.arrival)) === A0;
   // tutti i voli: passati in grigio, futuri in blu, selezionato in arancione (disegnato per ultimo, sopra)
-  const all = S.flights.map(f => f.data), kind = d => d === sel ? 'sel' : isOver(d) ? 'past' : 'up';
+  const all = S.flights.map(f => f.data), kind = d => d === sel || (A0 && touches(d)) ? 'sel' : isOver(d) ? 'past' : 'up';
   const order = { past: 0, up: 1, sel: 2 };
   const arcs = all.slice().sort((x, y) => order[kind(x)] - order[kind(y)]).map(d => routeArc(d, kind(d))).filter(Boolean);
   const pts = {};
   all.forEach(d => [apt(d.departure), apt(d.arrival)].forEach(a => { const p = ll(a); if (p && !pts[code(a)]) pts[code(a)] = { lat: p[0], lng: p[1], r: .2, t: code(a) }; }));
-  if (sel) [apt(sel.departure), apt(sel.arrival)].forEach(a => { if (pts[code(a)]) pts[code(a)].r = .45; });
-  const P = Object.values(pts), L = sel ? [apt(sel.departure), apt(sel.arrival)].map(a => pts[code(a)]).filter(Boolean) : [];
+  const hot = new Set(sel ? [code(apt(sel.departure)), code(apt(sel.arrival))] : A0 ? [A0] : []);
+  hot.forEach(k => { if (pts[k]) pts[k].r = .45; });
+  const P = Object.values(pts);
+  const nAp = {}; all.forEach(d => [code(apt(d.departure)), code(apt(d.arrival))].forEach(k => nAp[k] = (nAp[k] || 0) + 1));
+  aptEls = {};
+  const labels = P.map(p => ({ kind: 'apt', lat: p.lat, lng: p.lng, t: p.t, on: hot.has(p.t), n: nAp[p.t] || 0, name: (DB[p.t] && DB[p.t][1]) || p.t }));
   const planes = [];
   all.forEach(d => { const p = progress(d); if (p > 0 && p < 1 && !isOver(d)) { const a = ll(apt(d.departure)), b = ll(apt(d.arrival)); if (!a || !b) return;
     let pos = d.location && d.location.lat != null ? [d.location.lat, d.location.lon] : slerp(a, b, p); const nx = slerp(a, b, Math.min(1, p + .01));
     planes.push({ lat: pos[0], lng: pos[1], h: (d.location && d.location.trueTrack && d.location.trueTrack.deg) ?? bearing(pos, nx) }); } });
-  G.arcsData(arcs).pointsData(P).labelsData(L).htmlElementsData(planes);
+  G.arcsData(arcs).pointsData(P).labelsData([]).htmlElementsData(labels.concat(planes));
+  setTimeout(declutter, 60); setTimeout(declutter, 1300);
   const c = G.controls();
   const fa = sel && routeArc(sel, 'sel');
-  if (!focus && detailId && isDesk()) return; // su PC la camera segue il volo aperto
-  const camKey = focus ? 'f' + detailId : 'v' + view + year + list.length;
+  if (!focus && style !== 'apt' && (detailId || aptSel) && isDesk()) return; // su PC la camera segue il volo o l'aeroporto aperto
+  const camKey = focus ? 'f' + detailId : style === 'apt' ? 'a' + aptSel : 'v' + view + year + list.length;
   if (camKey === lastCam) return; lastCam = camKey; // non spostare il globo a ogni aggiornamento
-  if (focus && fa) {
+  if (style === 'apt' && pts[aptSel]) { c.autoRotate = false; G.pointOfView({ lat: pts[aptSel].lat - 6, lng: pts[aptSel].lng, altitude: 1.5 }, 1200); }
+  else if (focus && fa) {
     const a = [fa.a0, fa.a1], b = [fa.b0, fa.b1], m = slerp(a, b, .5), dk = hav(a, b);
     const alt = Math.min(3.6, Math.max(.9, dk / 2600 + .7)); G.labelSize(alt * .55); c.autoRotate = false; G.pointOfView({ lat: m[0] - Math.min(10, dk / 700), lng: m[1], altitude: alt }, 1200);
   } else if ((list.length ? list : all).length) {
@@ -560,7 +634,7 @@ function showOnGlobe(list, style, focus) {
 }
 
 /* ================= Viste ================= */
-let view = 'flights', detailId = null, year = 'all', sortBy = 'date', sortDir = -1, query = '', searchOpen = false;
+let aptSel = null, view = 'flights', detailId = null, year = 'all', sortBy = 'date', sortDir = -1, query = '', searchOpen = false;
 const ICON = {
   share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>',
   search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>',
@@ -691,6 +765,7 @@ const ARROW_DN = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" st
 function openDetail(id) {
   detailId = id; if (isDesk()) $('#right').scrollTop = 0; else scrollTo({ top: 0 }); render();
   const f = byId(id);
+  if (f && !f.sample && S.settings.key && !isOver(f.data) && f.data.aircraft && f.data.aircraft.reg && !(f.data.aircraft.image && f.data.aircraft.image.url) && !(S.photos || {})[f.data.aircraft.reg]) loadPhoto(f.data.aircraft.reg, true).then(() => { if (detailId === f.id) renderDetail(); });
   if (f && !f.sample && S.settings.key && !isOver(f.data) && when(f) - Date.now() < 3 * 864e5 && (!f.fc || Date.now() - f.fc.t > 7 * 864e5)) loadForecast(f, true);
 }
 async function loadForecast(f, quiet) {
@@ -700,6 +775,15 @@ async function loadForecast(f, quiet) {
   } catch (e) { if (!quiet) toast(e.message); }
 }
 const tsMin = s => { if (s == null) return null; const m = String(s).match(/^(-)?(?:(\d+)\.)?(\d+):(\d+)(?::(\d+))?/); return m ? (m[1] ? -1 : 1) * ((+m[2] || 0) * 1440 + +m[3] * 60 + +m[4]) : null; };
+function photoHtml(f) {
+  const ac = f.data.aircraft || {}, reg = ac.reg, im = ac.image, ph = (S.photos || {})[reg];
+  const p = im && im.url ? { url: im.url, web: im.webUrl || '', author: im.author || '', lic: im.license || '' } : ph && !ph.none ? ph : null;
+  if (p) return `<div class="photo"><img src="${esc(p.url)}" alt="${esc((ac.model || 'Aereo') + ' ' + (reg || ''))}" loading="lazy" onerror="this.parentNode.style.display='none'">
+    <div class="pcap"><b>${esc(ac.model || 'Aereo')}${reg ? ' · ' + esc(reg) : ''}</b><span>Foto: ${p.web ? `<a href="${esc(p.web)}" target="_blank" rel="noopener">${esc(p.author || 'fonte')}</a>` : esc(p.author || 'fonte esterna')}${p.lic ? ' · ' + esc(p.lic) : ''}</span></div></div>`;
+  if (!reg) return '';
+  if (ph && ph.none) return '';
+  return `<div class="photo noimg"><div><b>${esc(ac.model || 'Aereo')} · ${esc(reg)}</b><span>${S.settings.key ? 'Foto dell\'aereo disponibile su richiesta' : 'Inserisci la chiave API per vedere la foto dell\'aereo'}</span></div>${S.settings.key && !f.sample ? '<button class="btn" id="phLoad">Mostra foto</button>' : ''}</div>`;
+}
 function forecastHtml(f) {
   const d = f.data, B = apt(d.arrival);
   if (!f.fc) return `<div class="card"><h3>Previsione arrivo</h3><div class="cs">Puntualità di ${esc(d.number || f.num)} negli ultimi mesi</div>
@@ -770,7 +854,7 @@ function renderDetail() {
   const plusS = dayDiff(ldate(dep.scheduledTime), ldate(arr.scheduledTime)), plusE = dayDiff(ldate(dep.scheduledTime), ldate(eff(arr)));
   const side = (s, a, isArr, plusE_, plusS_) => {
     const m = delay(s), show = Math.abs(m) >= 5 && (hasActual(s) || s.predictedTime);
-    return `<div class="sd"><div class="ap"><span class="dot">${isArr ? ARROW_DN : ARROW_UP}</span>${esc(code(a))} · ${esc(a.name || city(a))}</div>
+    return `<div class="sd"><div class="ap" role="button" tabindex="0" data-apt="${esc(code(a))}"><span class="dot">${isArr ? ARROW_DN : ARROW_UP}</span>${esc(code(a))} · ${esc(a.name || city(a))}</div>
       <div class="sdr"><div><div class="big ${hasActual(s) || s.predictedTime ? lc(m) : ''}">${esc(hm(eff(s)))}${plusE_ ? `<sup>+${plusE_}</sup>` : ''}</div>
         <div class="dl ${hasActual(s) || s.predictedTime ? lc(m) : ''}">${show ? `<s>${esc(hm(s.scheduledTime))}${plusS_ ? '<sup>+' + plusS_ + '</sup>' : ''}</s>` : ''}${esc(delayTxt(s))}</div></div>
         <div class="gw"><div class="gate ${s.gate ? '' : 'none'}">${isArr ? ARROW_DN : ARROW_UP}${esc(s.gate || '—')}</div><div class="term">Terminal <b>${esc(s.terminal || '—')}</b>${isArr && s.baggageBelt ? ` · Nastro <b>${esc(s.baggageBelt)}</b>` : ''}</div></div></div></div>`;
@@ -788,6 +872,7 @@ function renderDetail() {
       <button class="tile" id="tPnr"><div class="ti"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M16 6v12" stroke-dasharray="2 2"/><path d="M6 10h6M6 14h4"/></svg>${f.pnr ? '' : '<span class="paste" id="tPaste">INCOLLA</span>'}</div><b>${esc(f.pnr || 'Codice prenotazione')}</b><span>${f.pnr ? 'Codice prenotazione' : 'Tocca per inserire'}</span></button>
       <button class="tile" id="tSeat"><div class="ti"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 4v9a2 2 0 0 0 2 2h7l2 5M9 15l-2 5M6 11h8"/></svg></div><b>${esc(f.seat || 'Posto')}</b><span>${f.seat ? (f.cabin ? esc(f.cabin) : 'Posto') : 'Tocca per inserire'}</span></button>
     </div>
+    ${photoHtml(f)}
     ${forecastHtml(f)}
     ${goodToKnow(f)}
     ${timetable(d)}
@@ -805,8 +890,10 @@ function renderDetail() {
     <div class="card"><h3>Note</h3><textarea id="notes" class="notes" placeholder="Scrivi una nota su questo volo…">${esc(f.notes || '')}</textarea></div>
     <p class="hint" style="text-align:center">${f.updated && !d.manual ? 'Dati AeroDataBox · aggiornati ' + new Date(f.updated).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' }) : d.manual ? 'Volo inserito a mano o importato' : ''}</p>`;
   $('#bk').onclick = () => { detailId = null; render(); };
+  CT.querySelectorAll('[data-apt]').forEach(b => b.onclick = () => openAirport(b.dataset.apt));
   const C = CT;
   C.querySelectorAll('[data-go],[data-next]').forEach(b => b.onclick = () => openDetail(b.dataset.go || b.dataset.next));
+  const pl = $('#phLoad'); if (pl) pl.onclick = async () => { pl.innerHTML = '<span class="spin"></span>'; await loadPhoto(f.data.aircraft.reg, false); if (!(S.photos[f.data.aircraft.reg] || {}).url) toast('Nessuna foto trovata per ' + f.data.aircraft.reg); renderDetail(); };
   const fl = $('#fcLoad'); if (fl) fl.onclick = async () => { fl.innerHTML = '<span class="spin"></span>'; await loadForecast(f, false); renderDetail(); };
   $('#tPnr').onclick = e => { if (e.target.id === 'tPaste') return; editField(f, 'pnr', 'Codice prenotazione', 'es. X7K2LM'); };
   const tp = $('#tPaste'); if (tp) tp.onclick = async e => { e.stopPropagation(); try { const t = (await navigator.clipboard.readText()).trim().toUpperCase(); if (/^[A-Z0-9]{5,8}$/.test(t)) { f.pnr = t; save(); renderDetail(); } else toast('Negli appunti non c\'è un codice prenotazione'); } catch (err) { editField(f, 'pnr', 'Codice prenotazione', 'es. X7K2LM'); } };
@@ -855,6 +942,36 @@ async function shareFlight() {
   try { await navigator.clipboard.writeText(text); toast('Dettagli copiati'); } catch (e) { toast('Condivisione non disponibile'); }
 }
 
+function openAirport(c) {
+  if (!c) return; aptSel = c; detailId = null;
+  if (isDesk()) $('#right').scrollTop = 0; else scrollTo({ top: 0 });
+  render();
+}
+function renderAirport() {
+  const desk = isDesk(), PH = desk ? $('#rph') : $('#ph'), CT = desk ? $('#rcontent') : $('#content'), c0 = aptSel, info = DB[c0] || [];
+  const fl = S.flights.filter(f => code(apt(f.data.departure)) === c0 || code(apt(f.data.arrival)) === c0);
+  const anyA = fl.length ? (code(apt(fl[0].data.departure)) === c0 ? apt(fl[0].data.departure) : apt(fl[0].data.arrival)) : {};
+  const name = anyA.name || info[0] || c0, cityN = info[1] || anyA.municipalityName || '', country = info[2] || '';
+  const dep = fl.filter(f => code(apt(f.data.departure)) === c0), arr = fl.filter(f => code(apt(f.data.arrival)) === c0);
+  const up = fl.filter(f => !isOver(f.data)).sort((a, b) => when(a) - when(b)), done = fl.filter(f => isOver(f.data)).sort((a, b) => when(b) - when(a));
+  const cnt = a => { const m = {}; a.forEach(k => { if (k) m[k] = (m[k] || 0) + 1; }); return Object.entries(m).sort((x, y) => y[1] - x[1]); };
+  const other = cnt(fl.map(f => code(apt(f.data.departure)) === c0 ? code(apt(f.data.arrival)) : code(apt(f.data.departure))));
+  const airl = cnt(fl.map(f => airlineInfo(f.data).name || airlineInfo(f.data).iata));
+  const first = done.length ? done[done.length - 1].date : null;
+  PH.innerHTML = `<div class="aptbadge">${esc(c0)}</div><div class="dh"><div class="k">AEROPORTO${country ? ' · ' + esc(country.toUpperCase()) : ''}</div><div class="t">${esc(cityN || name)}</div></div><button class="circ" id="apX" aria-label="Chiudi">${ICON.x}</button>`;
+  (desk ? $('#right') : $('#panel')).classList.add('det');
+  CT.innerHTML = `<div class="meta" style="color:var(--mute2);margin:-6px 0 14px">${esc(name)}</div>
+    <div class="trio card" style="margin-top:0"><div><span>Voli</span><b>${fl.length}</b></div><div><span>Partenze</span><b>${dep.length}</b></div><div><span>Arrivi</span><b>${arr.length}</b></div>
+      <div><span>Destinazioni</span><b>${other.length}</b></div><div><span>Compagnie</span><b>${airl.length}</b></div><div><span>Prima volta</span><b>${first ? esc(new Date(first + 'T12:00').getFullYear()) : '—'}</b></div></div>
+    ${other.length ? `<div class="sec">Collegamenti</div><div class="chips" style="flex-wrap:wrap;overflow:visible;margin:0;padding:0;gap:8px">${other.map(([k, v]) => `<button class="chip on" data-goapt="${esc(k)}">${esc(k)} <span style="color:var(--mute2)">· ${v}</span></button>`).join('')}</div>` : ''}
+    ${up.length ? `<div class="sec">Prossimi voli</div>${up.map(row).join('')}` : ''}
+    ${done.length ? `<div class="sec">Voli fatti</div>${done.map(row).join('')}` : ''}
+    ${!fl.length ? '<p class="hint">Nessun volo salvato per questo aeroporto.</p>' : ''}`;
+  $('#apX').onclick = () => { aptSel = null; render(); };
+  CT.querySelectorAll('.lr').forEach(b => b.onclick = () => openDetail(b.dataset.id));
+  CT.querySelectorAll('[data-goapt]').forEach(b => b.onclick = () => openAirport(b.dataset.goapt));
+  showOnGlobe(fl.map(f => f.data), 'apt', false);
+}
 function isDesk() { return innerWidth >= 1100; }
 function render() {
   const desk = isDesk();
@@ -868,10 +985,11 @@ function render() {
     $('#ltabs').querySelectorAll('button').forEach(b => b.onclick = () => { view = b.dataset.v; document.querySelectorAll('.seg button').forEach(x => x.classList.toggle('on', x.dataset.v === view)); render(); });
     document.querySelectorAll('#content [data-id]').forEach(b => b.classList.toggle('sel', b.dataset.id === detailId));
     renderKpi();
-    if (detailId) renderDetail(); else renderOverview();
+    if (detailId) renderDetail(); else if (aptSel) renderAirport(); else renderOverview();
     return;
   }
   if (detailId) return renderDetail();
+  if (aptSel) return renderAirport();
   if (view === 'flights') renderFlights(); else renderPassport();
 }
 function renderKpi() {
@@ -903,27 +1021,36 @@ sbg.addEventListener('click', e => { if (e.target === sbg || e.target.closest('[
 const closeB = `<button class="circ" data-close aria-label="Chiudi">${ICON.x}</button>`;
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
-let addTab = 'api';
+let addTab = 'api', searchMode = 'num';
 function openAdd() {
   openSheet(`<div class="sh"><h3>Aggiungi volo</h3>${closeB}</div>
     <div class="tabs3"><button data-t="api" class="${addTab === 'api' ? 'on' : ''}">Cerca</button><button data-t="man" class="${addTab === 'man' ? 'on' : ''}">A mano</button><button data-t="imp" class="${addTab === 'imp' ? 'on' : ''}">Importa</button></div><div id="addBody"></div>`);
   sheet.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { addTab = b.dataset.t; openAdd(); });
   const B = $('#addBody');
   if (addTab === 'api') {
-    B.innerHTML = `<form id="af"><label class="f" for="aN">Numero del volo</label><input class="in" id="aN" placeholder="es. LH5190" autocapitalize="characters" autocomplete="off" required>
+    B.innerHTML = `<div class="tabs3" style="margin-top:12px;background:none;padding:0;gap:8px"><button data-m="num" class="chip ${searchMode === 'num' ? 'on' : ''}">Per numero di volo</button><button data-m="route" class="chip ${searchMode === 'route' ? 'on' : ''}">Per tratta</button></div>
+      <form id="af">${searchMode === 'num' ? `<label class="f" for="aN">Numero del volo</label><input class="in" id="aN" placeholder="es. LH5190" autocapitalize="characters" autocomplete="off" required>`
+      : `<div class="two"><div><label class="f" for="aF">Da (codice aeroporto)</label><input class="in" id="aF" placeholder="LIN" maxlength="3" autocapitalize="characters" autocomplete="off" required></div><div><label class="f" for="aT">A (codice aeroporto)</label><input class="in" id="aT" placeholder="MUC" maxlength="3" autocapitalize="characters" autocomplete="off" required></div></div><div class="hint" id="aCity"></div>`}
       <label class="f" for="aD">Data di partenza</label><input class="in" id="aD" type="date" value="${todayLocal()}" required>
       <div class="btns"><button class="btn p" type="submit">Cerca volo</button></div></form><div id="aR"></div>
-      ${S.settings.key ? '<p class="hint">Dati in tempo reale da AeroDataBox. Funziona anche per i voli passati.</p>' : '<p class="hint">Serve la chiave API: tocca il tuo profilo in alto per inserirla. Nel frattempo puoi aggiungere i voli a mano.</p>'}`;
-    $('#aN').focus();
+      ${S.settings.key ? `<p class="hint">${searchMode === 'route' ? 'Mostra tutti i voli diretti tra i due aeroporti in quel giorno. Usa 4 unità del piano API (2 ricerche da 12 ore).' : 'Dati in tempo reale da AeroDataBox. Funziona anche per i voli passati.'}</p>` : '<p class="hint">Serve la chiave API: tocca il tuo profilo in alto per inserirla. Nel frattempo puoi aggiungere i voli a mano.</p>'}`;
+    B.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { searchMode = b.dataset.m; openAdd(); });
+    if (searchMode === 'num') $('#aN').focus(); else {
+      $('#aF').focus();
+      const sc = () => { const a = DB[$('#aF').value.toUpperCase()], b = DB[$('#aT').value.toUpperCase()]; $('#aCity').textContent = [a && a[1], b && b[1]].filter(Boolean).join(' → '); };
+      $('#aF').oninput = $('#aT').oninput = sc;
+    }
     $('#af').onsubmit = async e => {
-      e.preventDefault(); const num = $('#aN').value.replace(/\s+/g, '').toUpperCase(), date = $('#aD').value, R = $('#aR');
-      R.innerHTML = '<p class="hint"><span class="spin"></span>  Cerco…</p>';
+      e.preventDefault(); const date = $('#aD').value, R = $('#aR');
+      const byRoute = searchMode === 'route', from = byRoute ? $('#aF').value.trim().toUpperCase() : '', to = byRoute ? $('#aT').value.trim().toUpperCase() : '';
+      if (byRoute && (!DB[from] || !DB[to])) { R.innerHTML = `<p class="hint" style="color:var(--bad)">Codice aeroporto non riconosciuto: ${esc(!DB[from] ? from : to)}</p>`; return; }
+      R.innerHTML = `<p class="hint"><span class="spin"></span>  ${byRoute ? 'Cerco tutti i voli ' + esc(from) + ' → ' + esc(to) + '…' : 'Cerco…'}</p>`;
       try {
-        const list = await api(num, date);
-        if (!list.length) { R.innerHTML = '<p class="hint">Nessun volo trovato con questo numero in questa data.</p>'; return; }
+        const list = byRoute ? await apiRoute(from, to, date) : await api($('#aN').value.replace(/\s+/g, '').toUpperCase(), date);
+        if (!list.length) { R.innerHTML = `<p class="hint">${byRoute ? 'Nessun volo diretto trovato su questa tratta in questa data.' : 'Nessun volo trovato con questo numero in questa data.'}</p>`; return; }
         R.innerHTML = list.map((d, i) => `<button class="res" data-i="${i}"><b>${esc(code(apt(d.departure)))} → ${esc(code(apt(d.arrival)))}</b> <span class="m">${esc(hm(d.departure && d.departure.scheduledTime))} – ${esc(hm(d.arrival && d.arrival.scheduledTime))}</span><div class="m">${esc(d.number)} · ${esc((d.airline && d.airline.name) || '')}${d.aircraft && d.aircraft.model ? ' · ' + esc(d.aircraft.model) : ''}</div></button>`).join('');
         R.querySelectorAll('.res').forEach(b => b.onclick = () => {
-          const d = list[+b.dataset.i];
+          const d = list[+b.dataset.i], num = (d.number || '').replace(/\s+/g, '').toUpperCase() || (byRoute ? '' : $('#aN').value.replace(/\s+/g, '').toUpperCase());
           if (S.flights.some(f => f.num === num && f.date === date && code(apt(f.data.departure)) === code(apt(d.departure)))) { toast('Questo volo è già nei tuoi voli'); return; }
           const f = { id: newId(), num, date, data: d, updated: Date.now() }; logIt(f, 'Volo aggiunto · dati AeroDataBox'); S.flights.push(f); save(); closeSheet(); toast(`${num} aggiunto`); openDetail(f.id);
         });
@@ -1077,7 +1204,7 @@ async function addSample() {
 
 /* ================= Avvio ================= */
 document.querySelectorAll('.seg button').forEach(b => b.onclick = () => {
-  view = b.dataset.v; detailId = null;
+  view = b.dataset.v; detailId = null; aptSel = null;
   document.querySelectorAll('.seg button').forEach(x => x.classList.toggle('on', x === b));
   scrollTo({ top: 0, behavior: 'smooth' }); render();
 });
