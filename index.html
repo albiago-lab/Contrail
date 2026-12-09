@@ -1197,7 +1197,10 @@ function mergeRemote(R) {
   }
   const n0 = S.flights.length; S.flights = S.flights.filter(f => f.sample || !(S.tomb[f.id] && S.tomb[f.id] >= (f.mod || 0))); if (S.flights.length !== n0) changed = true;
   Object.entries(R.photos || {}).forEach(([k, v]) => { if (!S.photos[k] || (!S.photos[k].url && v.url)) { S.photos[k] = v; changed = true; } });
-  const rs = R.settings; if (rs && (rs.mod || 0) > (S.settings.smod || 0)) { Object.assign(S.settings, { key: rs.key || S.settings.key, name: rs.name ?? S.settings.name, every: rs.every ?? S.settings.every, host: rs.host || S.settings.host, smod: rs.mod }); changed = true; schedule(); }
+  const rs = R.settings;
+  // un dispositivo appena collegato prende nome e chiave API dagli altri se non li ha ancora
+  if (rs && !((rs.mod || 0) > (S.settings.smod || 0))) { let f = false; if (!S.settings.key && rs.key) { S.settings.key = rs.key; f = true; } if (!S.settings.name && rs.name) { S.settings.name = rs.name; f = true; } if (f) { changed = true; resnap(); } }
+  if (rs && (rs.mod || 0) > (S.settings.smod || 0)) { Object.assign(S.settings, { key: rs.key || S.settings.key, name: rs.name ?? S.settings.name, every: rs.every ?? S.settings.every, host: rs.host || S.settings.host, smod: rs.mod }); changed = true; schedule(); }
   return changed;
 }
 async function gh(path, opt = {}) {
