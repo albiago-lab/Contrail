@@ -71,14 +71,34 @@ L'app ti dice quanti voli ha importato e quali non ha riconosciuto. Gli aeroport
 
 ---
 
-## 5. Usare iPhone e iPad insieme
+## 5. Sincronizzare tutti i dispositivi
 
-Ogni dispositivo salva i voli per conto suo: non c'è sincronizzazione automatica.
+Contrail salva i voli in un file su GitHub (un "Gist segreto" del tuo account), così iPhone, iPad, Mac e PC vedono gli stessi voli, le stesse note, posti, foto e la chiave AeroDataBox.
 
-1. Sul dispositivo con i voli: profilo → **Esporta backup**, e salva o invia il file.
-2. Sull'altro dispositivo: lente → **Importa** → **Scegli backup .json**.
+**Una volta sola: crea il token GitHub**
+1. Da PC o Mac, con l'account `albiago-lab` aperto, vai su https://github.com/settings/tokens/new?scopes=gist&description=Contrail
+2. In **Expiration** scegli **No expiration** (oppure una scadenza lunga, ma poi andrà rinnovato).
+3. Controlla che sia spuntato solo **gist**, poi in fondo clicca **Generate token**.
+4. Copia il token (inizia con `ghp_`). GitHub lo mostra una volta sola: salvalo anche in un posto sicuro, per esempio nel portachiavi o nel gestore password.
 
-Fai un backup ogni tanto anche solo per sicurezza: se cancelli i dati di Safari o rimuovi l'app dalla schermata Home, i voli salvati vanno persi.
+**Su ogni dispositivo**
+1. Apri Contrail → profilo (cerchio in alto a destra) → **Sincronizzazione tra dispositivi**.
+2. Incolla il token e tocca **Collega e sincronizza**.
+3. Il cerchio del profilo diventa verde: la sincronizzazione è attiva.
+
+Parti dal dispositivo che ha già i voli (per esempio il PC con l'import di Flighty), poi collega gli altri: i voli arrivano da soli. Se hai importato gli stessi voli su due dispositivi, Contrail riconosce i doppioni e ne tiene uno.
+
+**Come funziona**
+- Sincronizza all'apertura, ogni 2 minuti mentre l'app è aperta e pochi secondi dopo ogni modifica. Puoi forzarla con **Sincronizza ora**.
+- Se modifichi lo stesso volo su due dispositivi, vince la modifica più recente. Anche le eliminazioni si propagano.
+- Il cerchio del profilo è verde se tutto va bene, rosso se c'è un problema (il messaggio è nel profilo), azzurro mentre sincronizza.
+
+**Sicurezza**
+- Il token permette solo di leggere e scrivere i tuoi Gist, non tocca i repository. Resta salvato solo sul dispositivo.
+- Il Gist è "segreto": non compare nel tuo profilo né nelle ricerche, ma chi conoscesse il suo indirizzo esatto potrebbe aprirlo. Contiene i tuoi voli e la chiave AeroDataBox, non il token GitHub.
+- Se perdi un dispositivo, revoca il token su https://github.com/settings/tokens e creane uno nuovo.
+
+**Backup manuale**: nel profilo c'è sempre **Esporta backup**, e la lente → **Importa** accetta il file .json.
 
 ---
 

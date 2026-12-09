@@ -283,6 +283,9 @@ body.desk .pp .v{font-size:30px}body.desk .pp .v.s{font-size:24px}
 .aptl.on button{background:#ff8a00;border-color:#ffd29a;color:#1a0d00;font-size:13px;padding:5px 8px}
 .sd .ap{cursor:pointer}.sd .ap:hover{color:var(--sky)}
 .aptbadge{width:48px;height:48px;border-radius:14px;background:#ff8a00;color:#1a0d00;display:grid;place-items:center;font-weight:800;font-size:15px;letter-spacing:-.01em;flex:none}
+.avatar.sync-ok{box-shadow:0 0 0 3px var(--panel),0 0 0 5px var(--ok)}.avatar.sync-err{box-shadow:0 0 0 3px var(--panel),0 0 0 5px var(--bad)}.avatar.sync-run{box-shadow:0 0 0 3px var(--panel),0 0 0 5px var(--sky)}
+.syncst{border-radius:14px;padding:12px 14px;display:grid;gap:2px}.syncst span{font-size:14px;opacity:.85}
+.syncst.ok{background:rgba(48,209,88,.14);color:var(--ok)}.syncst.err{background:rgba(255,69,58,.14);color:var(--bad)}
 .toast{position:fixed;left:50%;top:calc(var(--sat) + 10px);transform:translateX(-50%);z-index:90;border-radius:20px;padding:12px 18px;max-width:92vw;font-size:15px;display:none}
 .toast.on{display:block;animation:up .25s ease-out}
 .spin{display:inline-block;width:18px;height:18px;border:2px solid rgba(255,255,255,.2);border-top-color:#fff;border-radius:50%;animation:sp 1s linear infinite;vertical-align:-3px}
@@ -320,9 +323,9 @@ body.desk .pp .v{font-size:30px}body.desk .pp .v.s{font-size:24px}
 {
 /* ================= Stato ================= */
 const KEY = 'voli.v1';
-const S = { flights: [], photos: {}, settings: { key: '', host: 'aerodatabox.p.rapidapi.com', notify: false, every: 60, name: '' } };
-try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) { S.flights = s.flights || []; S.photos = s.photos || {}; Object.assign(S.settings, s.settings || {}); } } catch (e) {}
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('Spazio sul dispositivo esaurito'); } };
+const S = { flights: [], photos: {}, tomb: {}, settings: { key: '', host: 'aerodatabox.p.rapidapi.com', notify: false, every: 60, name: '' } };
+try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) { S.flights = s.flights || []; S.photos = s.photos || {}; S.tomb = s.tomb || {}; Object.assign(S.settings, s.settings || {}); } } catch (e) {}
+const save = () => { try { if (typeof markChanges === 'function') markChanges(); localStorage.setItem(KEY, JSON.stringify(S)); localStorage.setItem('contrail.snap', JSON.stringify(snap)); } catch (e) { toast('Spazio sul dispositivo esaurito'); } scheduleSync(); };
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pad = n => String(n).padStart(2, '0');
@@ -646,7 +649,7 @@ const ICON = {
 const initials = () => esc((S.settings.name || '').trim().split(/\s+/).map(w => w[0] || '').join('').slice(0, 2).toUpperCase()) || '<svg viewBox="0 0 24 24" fill="currentColor" style="width:26px;height:26px"><circle cx="12" cy="8" r="4.2"/><path d="M3.5 21c.8-4.6 4.2-7 8.5-7s7.7 2.4 8.5 7z"/></svg>';
 function header(title) {
   $('#ph').innerHTML = `<h1>${esc(title)}</h1>${isDesk() ? `<button class="circ addd" id="hAdd" aria-label="Aggiungi volo">${ICON.search}</button>` : ''}<button class="circ" id="hShare" aria-label="Condividi">${ICON.share}</button><button class="circ avatar" id="hMe" aria-label="Profilo e impostazioni">${initials()}</button>`;
-  $('#hShare').onclick = sharePassport; $('#hMe').onclick = openSettings; const ha = $('#hAdd'); if (ha) ha.onclick = openAdd;
+  $('#hShare').onclick = sharePassport; $('#hMe').onclick = openSettings; syncBadge(); const ha = $('#hAdd'); if (ha) ha.onclick = openAdd;
 }
 const past = () => S.flights.filter(f => isOver(f.data));
 
@@ -1153,23 +1156,143 @@ function statsHtml() {
 }
 function openStats() { openSheet(`<div class="sh"><h3>Statistiche${year === 'all' ? '' : ' ' + esc(year)}</h3>${closeB}</div>${statsHtml()}`); }
 
+/* ================= Sincronizzazione tra dispositivi (Gist privato di GitHub) ================= */
+// Ogni dispositivo legge e scrive lo stesso file "contrail-data.json" in un Gist privato dell'utente.
+// Unione: per ogni volo vince la modifica più recente (campo mod); i voli eliminati restano come "lapidi" (tomb).
+const SYNC_FILE = 'contrail-data.json', SNAPKEY = 'contrail.snap';
+let snap = {}; try { snap = JSON.parse(localStorage.getItem(SNAPKEY) || '{}'); } catch (e) {}
+const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); localStorage.setItem(SNAPKEY, JSON.stringify(snap)); } catch (e) {} };
+const nkey = f => f.ext || `${f.num}|${f.date}|${code(apt(f.data.departure))}`;
+const setPick = s => JSON.stringify({ key: s.key, name: s.name, every: s.every, host: s.host });
+function markChanges() {
+  const now = Date.now(), seen = new Set(), fl = snap.f || (snap.f = {});
+  for (const f of S.flights) {
+    if (f.sample) continue; seen.add(f.id);
+    const { mod, ...rest } = f, j = JSON.stringify(rest);
+    if (fl[f.id] !== j) { f.mod = now; fl[f.id] = j; }
+  }
+  for (const id of Object.keys(fl)) if (!seen.has(id)) { S.tomb[id] = now; delete fl[id]; }
+  const sj = setPick(S.settings); if (snap.s !== sj) { if (snap.s !== undefined) S.settings.smod = now; snap.s = sj; }
+}
+function resnap() { snap.f = {}; S.flights.forEach(f => { if (!f.sample) { const { mod, ...rest } = f; snap.f[f.id] = JSON.stringify(rest); } }); snap.s = setPick(S.settings); }
+function payload() {
+  const cut = Date.now() - 365 * 864e5; Object.keys(S.tomb).forEach(k => { if (S.tomb[k] < cut) delete S.tomb[k]; });
+  const s = S.settings;
+  return { flights: S.flights.filter(f => !f.sample), tomb: S.tomb, photos: S.photos || {}, settings: { key: s.key, name: s.name, every: s.every, host: s.host, mod: s.smod || 0 } };
+}
+function mergeRemote(R) {
+  let changed = false; const now = Date.now();
+  Object.entries(R.tomb || {}).forEach(([k, v]) => { if (!S.tomb[k] || S.tomb[k] < v) { S.tomb[k] = v; } });
+  for (const r of R.flights || []) {
+    if (S.tomb[r.id] && S.tomb[r.id] >= (r.mod || 0)) continue;
+    const i = S.flights.findIndex(f => f.id === r.id);
+    if (i >= 0) { if ((r.mod || 0) > (S.flights[i].mod || 0)) { S.flights[i] = r; changed = true; } continue; }
+    const j = S.flights.findIndex(f => !f.sample && nkey(f) === nkey(r)); // stesso volo inserito su due dispositivi
+    if (j >= 0) {
+      if ((r.mod || 0) >= (S.flights[j].mod || 0)) { S.tomb[S.flights[j].id] = now; S.flights[j] = r; changed = true; }
+      else S.tomb[r.id] = now;
+      continue;
+    }
+    S.flights.push(r); changed = true;
+  }
+  const n0 = S.flights.length; S.flights = S.flights.filter(f => f.sample || !(S.tomb[f.id] && S.tomb[f.id] >= (f.mod || 0))); if (S.flights.length !== n0) changed = true;
+  Object.entries(R.photos || {}).forEach(([k, v]) => { if (!S.photos[k] || (!S.photos[k].url && v.url)) { S.photos[k] = v; changed = true; } });
+  const rs = R.settings; if (rs && (rs.mod || 0) > (S.settings.smod || 0)) { Object.assign(S.settings, { key: rs.key || S.settings.key, name: rs.name ?? S.settings.name, every: rs.every ?? S.settings.every, host: rs.host || S.settings.host, smod: rs.mod }); changed = true; schedule(); }
+  return changed;
+}
+async function gh(path, opt = {}) {
+  const r = await fetch('https://api.github.com' + path, { ...opt, cache: 'no-store', headers: { Authorization: 'Bearer ' + S.settings.gh, Accept: 'application/vnd.github+json', ...(opt.body ? { 'Content-Type': 'application/json' } : {}) } });
+  if (r.status === 401) throw new Error('Token GitHub non valido o scaduto: ricollega la sincronizzazione nel profilo.');
+  if (r.status === 403 || r.status === 429) throw new Error('GitHub ha rifiutato la richiesta (permessi o limite raggiunto). Controlla che il token abbia il permesso "gist".');
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error('GitHub: errore ' + r.status);
+  return r.status === 204 ? {} : r.json();
+}
+let syncing = false, syncT = 0;
+function scheduleSync() { if (!S.settings.gh) return; clearTimeout(syncT); syncT = setTimeout(() => syncNow(false), 4000); }
+async function syncNow(manual) {
+  if (!S.settings.gh || syncing) return; syncing = true; syncBadge();
+  try {
+    markChanges();
+    let g = null;
+    if (S.settings.gist) g = await gh('/gists/' + S.settings.gist);
+    if (!g) { // cerca un Gist di Contrail già esistente (creato da un altro dispositivo)
+      for (let p = 1; p <= 5 && !g; p++) {
+        const list = await gh(`/gists?per_page=100&page=${p}`); if (!list || !list.length) break;
+        const hit = list.find(x => x.files && x.files[SYNC_FILE]); if (hit) g = await gh('/gists/' + hit.id);
+      }
+    }
+    if (!g) {
+      const c = await gh('/gists', { method: 'POST', body: JSON.stringify({ description: 'Contrail · dati sincronizzati (non modificare a mano)', public: false, files: { [SYNC_FILE]: { content: JSON.stringify(payload()) } } }) });
+      S.settings.gist = c.id;
+    } else {
+      S.settings.gist = g.id;
+      const file = g.files[SYNC_FILE];
+      let txt = file ? (file.truncated ? await (await fetch(file.raw_url, { cache: 'no-store' })).text() : file.content) : '{}';
+      let R = {}; try { R = JSON.parse(txt || '{}'); } catch (e) {}
+      const before = JSON.stringify(payload());
+      const changed = mergeRemote(R);
+      const after = JSON.stringify(payload());
+      if (after !== JSON.stringify({ flights: R.flights || [], tomb: R.tomb || {}, photos: R.photos || {}, settings: R.settings || {} }))
+        await gh('/gists/' + S.settings.gist, { method: 'PATCH', body: JSON.stringify({ files: { [SYNC_FILE]: { content: after } } }) });
+      if (changed || before !== after) render();
+    }
+    S.settings.lastSync = Date.now(); S.settings.syncErr = ''; resnap(); persist();
+    if (manual) toast('Sincronizzato · ' + S.flights.filter(f => !f.sample).length + ' voli');
+  } catch (e) { S.settings.syncErr = e.message; persist(); if (manual) toast(e.message); }
+  finally { syncing = false; syncBadge(); if (sbg.classList.contains('on') && $('#syncBox')) syncBox(); }
+}
+function syncBadge() {
+  const a = $('#hMe'); if (!a) return;
+  a.classList.toggle('sync-ok', !!S.settings.gh && !S.settings.syncErr && !syncing);
+  a.classList.toggle('sync-err', !!S.settings.gh && !!S.settings.syncErr);
+  a.classList.toggle('sync-run', syncing);
+}
+function syncBox() {
+  const s = S.settings, el = $('#syncBox'); if (!el) return;
+  if (!s.gh) {
+    el.innerHTML = `<p class="hint">Collega il tuo account GitHub per avere gli stessi voli su iPhone, iPad, Mac e PC. I dati vanno in un Gist segreto del tuo account.</p>
+      <div class="hint">1. <a href="https://github.com/settings/tokens/new?scopes=gist&description=Contrail" target="_blank" rel="noopener">Crea un token GitHub</a> con il solo permesso <b>gist</b> e copialo.<br>2. Incollalo qui sotto e tocca Collega.</div>
+      <input class="in" id="ghT" type="password" placeholder="ghp_…" autocomplete="off"><div class="btns"><button class="btn p" id="ghC">Collega e sincronizza</button></div>`;
+    $('#ghC').onclick = async () => {
+      const t = $('#ghT').value.trim(); if (!t) return;
+      $('#ghC').innerHTML = '<span class="spin"></span>';
+      S.settings.gh = t;
+      try {
+        const r = await fetch('https://api.github.com/user', { headers: { Authorization: 'Bearer ' + t, Accept: 'application/vnd.github+json' } });
+        if (!r.ok) throw new Error('Token non valido');
+        const sc = r.headers.get('x-oauth-scopes'); if (sc !== null && !/\bgist\b/.test(sc)) throw new Error('Il token non ha il permesso "gist"');
+      } catch (e) { S.settings.gh = ''; persist(); toast(e.message); return syncBox(); }
+      persist(); await syncNow(true); syncBox();
+    };
+  } else {
+    const t = s.lastSync ? new Date(s.lastSync).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' }) : 'mai';
+    el.innerHTML = `<div class="syncst ${s.syncErr ? 'err' : 'ok'}"><b>${s.syncErr ? 'Problema di sincronizzazione' : 'Sincronizzazione attiva'}</b><span>${s.syncErr ? esc(s.syncErr) : 'Ultima: ' + esc(t)}</span></div>
+      <div class="btns"><button class="btn" id="ghN">${syncing ? '<span class="spin"></span>' : 'Sincronizza ora'}</button><button class="btn d" id="ghX">Scollega</button></div>`;
+    $('#ghN').onclick = () => syncNow(true);
+    $('#ghX').onclick = () => { const b = $('#ghX'); if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Tocca ancora per scollegare'; return; } S.settings.gh = ''; S.settings.syncErr = ''; persist(); syncBadge(); syncBox(); toast('Sincronizzazione scollegata su questo dispositivo'); };
+  }
+}
+
 /* ---- Impostazioni ---- */
 function openSettings() {
   const s = S.settings, canN = 'Notification' in window;
   openSheet(`<div class="sh"><h3>Profilo</h3>${closeB}</div>
     <label class="f" for="sN">Il tuo nome</label><input class="in" id="sN" value="${esc(s.name)}" placeholder="Nome e cognome" autocomplete="name">
     <label class="f" for="sK">Chiave API AeroDataBox</label><input class="in" id="sK" type="password" value="${esc(s.key)}" placeholder="Incolla la X-RapidAPI-Key" autocomplete="off">
-    <p class="hint">Gratuita su <a href="https://rapidapi.com/aedbx-aedbx/api/aerodatabox" target="_blank" rel="noopener">RapidAPI → AeroDataBox</a> (piano Basic). Resta solo su questo dispositivo.</p>
+    <p class="hint">Gratuita su <a href="https://rapidapi.com/aedbx-aedbx/api/aerodatabox" target="_blank" rel="noopener">RapidAPI → AeroDataBox</a> (piano Basic). Con la sincronizzazione attiva arriva da sola anche sugli altri dispositivi.</p>
     <label class="f" for="sE">Aggiornamento automatico (app aperta)</label>
     <select class="in" id="sE">${[[0, 'Disattivato'], [15, 'Ogni 15 minuti'], [30, 'Ogni 30 minuti'], [60, 'Ogni ora']].map(([v, t]) => `<option value="${v}" ${+s.every === v ? 'selected' : ''}>${t}</option>`).join('')}</select>
     <p class="hint">Aggiorna solo i voli delle prossime 36 ore, al massimo ogni 10 minuti. Ogni aggiornamento usa 2 unità del piano API.</p>
     <label class="f">Notifiche su ritardi, gate e stato</label>
     <div class="btns" style="margin-top:0"><button class="btn" id="sNo" ${canN ? '' : 'disabled'}>${!canN ? 'Aggiungi l’app alla schermata Home per attivarle' : s.notify && Notification.permission === 'granted' ? 'Attive · tocca per disattivare' : 'Attiva notifiche'}</button></div>
-    <label class="f">Backup per spostare i voli tra iPhone e iPad</label>
+    <label class="f">Sincronizzazione tra dispositivi</label><div id="syncBox"></div>
+    <label class="f">Backup</label>
     <div class="btns" style="margin-top:0"><button class="btn" id="sX">Esporta backup</button></div>
     <label class="f" for="sH">Host API (avanzato)</label><input class="in" id="sH" value="${esc(s.host)}" autocomplete="off">
     <div class="btns"><button class="btn p" id="sS">Salva</button></div>
     <p class="hint" style="text-align:center;margin-top:18px">${S.flights.length} voli salvati su questo dispositivo</p>`);
+  syncBox();
   $('#sNo').onclick = async () => { if (s.notify) { s.notify = false; save(); return openSettings(); } try { const p = await Notification.requestPermission(); s.notify = p === 'granted'; save(); toast(s.notify ? 'Notifiche attivate' : 'Permesso negato: abilitale in Impostazioni di iOS'); } catch (e) { toast('Notifiche non disponibili qui'); } openSettings(); };
   $('#sX').onclick = async () => {
     const blob = new Blob([JSON.stringify({ flights: S.flights.filter(f => !f.sample) })], { type: 'application/json' }), name = `contrail-backup-${todayLocal()}.json`, file = new File([blob], name, { type: 'application/json' });
@@ -1215,9 +1338,16 @@ let timer;
 function schedule() { clearInterval(timer); if (+S.settings.every > 0) timer = setInterval(() => refreshAll(true), S.settings.every * 60e3); }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && S.settings.key) refreshAll(true); });
 setInterval(() => { if (!sbg.classList.contains('on') && !(view === 'passport' && searchOpen)) render(); }, 60e3);
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  // cerca subito eventuali nuove versioni e ricarica l'app una volta quando arrivano
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => { r.update(); document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update(); }); }).catch(() => {});
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (reloaded) return; reloaded = true; location.reload(); });
+}
 initGlobe();
-dbReady.then(() => { render(); schedule(); if (S.settings.key) refreshAll(true); });
+dbReady.then(() => { render(); schedule(); if (S.settings.key) refreshAll(true); if (S.settings.gh) syncNow(false); });
+setInterval(() => { if (!document.hidden) syncNow(false); }, 120e3);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) syncNow(false); });
 render();
 }
 </script>
