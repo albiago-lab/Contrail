@@ -136,7 +136,7 @@ L'icona predefinita è "Mappa": una mappa scura con la rotta luminosa e l'aereo 
 
 ## Limiti da sapere
 
-- **Notifiche**: arrivano quando l'app controlla i voli, cioè all'apertura e a intervalli mentre è aperta. Con l'app chiusa non arrivano.
+- **Notifiche**: senza server arrivano solo con l'app aperta. Con il server delle notifiche (guida `SERVER-NOTIFICHE.md`) arrivano anche con l'app chiusa e il telefono bloccato. Dynamic Island e Live Activities richiedono invece un'app nativa.
 - **Orari dettagliati**: completi per i voli importati da Flighty. Per i voli cercati con l'API, AeroDataBox non fornisce gli orari previsti di decollo e atterraggio, quindi alcune righe restano vuote.
 - **Coincidenze**: il tempo minimo usato (60 minuti) è indicativo, non è il minimo ufficiale dell'aeroporto.
 - **Compagnie**: al posto dei loghi ci sono cerchi colorati con il codice della compagnia. Alleanza, sito e nominativo ATC sono disponibili per circa 60 compagnie principali.

@@ -1,6 +1,6 @@
 // Service worker: rende l'app installabile e utilizzabile offline.
 // Le chiamate all'API dei voli non vengono mai salvate in cache.
-const CACHE = 'contrail-v14';
+const CACHE = 'contrail-v16';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './airports.json', './earth.jpg', './globe.gl.min.js', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
@@ -25,6 +25,13 @@ self.addEventListener('fetch', e => {
         .catch(() => caches.match(e.request).then(r => r || caches.match('./index.html')))
     );
   }
+});
+
+// notifiche push inviate dal server di Contrail (anche con l'app chiusa)
+self.addEventListener('push', e => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (err) { d = { body: e.data ? e.data.text() : '' }; }
+  e.waitUntil(self.registration.showNotification(d.title || 'Contrail', { body: d.body || '', tag: d.tag || undefined, renotify: !!d.tag, icon: 'icon-192.png', badge: 'icon-192.png', data: { url: d.url || './' } }));
 });
 
 self.addEventListener('notificationclick', e => {
