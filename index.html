@@ -480,7 +480,12 @@ async function apiGet(path) {
 async function apiRoute(from, to, date) {
   const q = '?direction=Departure&withLeg=true&withCancelled=true&withCodeshared=false&withCargo=false&withPrivate=false&withLocation=false';
   const froms = [].concat(from), tos = new Set([].concat(to)), parts = [];
-  for (const o of froms) for (const [a, b] of [[`${date}T00:00`, `${date}T11:59`], [`${date}T12:00`, `${date}T23:59`]]) parts.push(await apiGet(`/flights/airports/iata/${o}/${a}/${b}${q}`));
+  for (const o of froms) for (const [a, b] of [[`${date}T00:00`, `${date}T11:59`], [`${date}T12:00`, `${date}T23:59`]]) {
+    const j = await apiGet(`/flights/airports/iata/${o}/${a}/${b}${q}`), x = DB[o] || [];
+    // nell'elenco partenze l'aeroporto di partenza è sottinteso: lo aggiungo io
+    ((j && j.departures) || []).forEach(d => { d.departure = d.departure || {}; if (!d.departure.airport || !(d.departure.airport.iata || d.departure.airport.icao)) d.departure.airport = { ...(d.departure.airport || {}), iata: o, name: (d.departure.airport && d.departure.airport.name) || x[0], municipalityName: x[1] }; });
+    parts.push(j);
+  }
   const all = parts.flatMap(j => (j && j.departures) || []);
   const seen = new Set();
   return all.filter(d => d.arrival && tos.has(apt(d.arrival).iata)).filter(d => { const k = d.number + (d.departure && d.departure.scheduledTime && d.departure.scheduledTime.utc); if (seen.has(k)) return false; seen.add(k); return true; })
