@@ -102,6 +102,21 @@ Parti dal dispositivo che ha già i voli (per esempio il PC con l'import di Flig
 
 ---
 
+## 6. Voli nel calendario
+
+**Un volo alla volta.** Quando aggiungi un volo futuro, Contrail ti chiede se metterlo in calendario (puoi anche premere "Non chiedermelo più"). Puoi farlo dopo dal dettaglio del volo (riquadro **Aggiungi al calendario**) o dal menu **···**. Scegli:
+- **Calendario del dispositivo**: su PC si apre Outlook o Calendario di Windows, sul Mac Calendario; su iPhone Safari mostra "Aggiungi a Calendario" (serve il server delle notifiche collegato).
+- **Google Calendar**: si apre con l'evento già compilato.
+
+L'evento ha orari, terminal, codice di prenotazione e un promemoria 3 ore prima. Se poi l'orario cambia, il riquadro diventa arancione ("Orario cambiato"): aggiungilo di nuovo e l'evento vecchio viene sostituito (Calendario e Outlook; su Google va cancellato a mano).
+
+**Calendario automatico (consigliato).** Con il server delle notifiche collegato, apri Profilo → **Calendario automatico**:
+- **iPhone / Mac**: premi **Iscriviti con Calendario** e conferma. Tutti i voli futuri compaiono da soli e si aggiornano con ritardi, gate e cancellazioni. Basta farlo su un dispositivo: iCloud lo porta sugli altri.
+- **Outlook (PC)**: premi **Iscriviti con Outlook / Calendario**, oppure **Copia indirizzo** e in Outlook: Aggiungi calendario → **Sottoscrivi dal Web** → incolla.
+- **Google Calendar**: dal computer, calendar.google.com → Altri calendari → **+** → **Da URL** → incolla l'indirizzo. Google aggiorna più lentamente (anche diverse ore).
+
+L'indirizzo del calendario contiene un codice segreto: non condividerlo. Se rigeneri il token GitHub, l'indirizzo cambia e va ricopiato.
+
 ## Icona dell'app
 
 L'icona predefinita è "Mappa": una mappa scura con la rotta luminosa e l'aereo in un anello. Nel file **Icone alternative.zip** trovi anche "Globo" e "Radar".

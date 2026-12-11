@@ -291,6 +291,9 @@ body.desk .pp .v{font-size:30px}body.desk .pp .v.s{font-size:24px}
 .apick button{display:grid;width:100%;text-align:left;padding:10px 14px;gap:1px;border-bottom:1px solid var(--line)}
 .apick button:hover,.apick button:focus{background:rgba(10,132,255,.25)}
 .apick b{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.apick span{font-size:13px;color:var(--mute2)}
+.calb{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:var(--card);border-radius:18px;padding:14px 16px;margin:12px 0 0;color:var(--blue)}
+.calb span{display:grid;gap:2px;min-width:0}.calb b{color:var(--ink);font-size:16px}.calb i{font-style:normal;color:var(--mute2);font-size:13px}
+.calb.on{color:var(--ok)}.calb.warn{color:var(--warn)}.calb.warn b{color:var(--warn)}
 .toast{position:fixed;left:50%;top:calc(var(--sat) + 10px);transform:translateX(-50%);z-index:90;border-radius:20px;padding:12px 18px;max-width:92vw;font-size:15px;display:none}
 .toast.on{display:block;animation:up .25s ease-out}
 .spin{display:inline-block;width:18px;height:18px;border:2px solid rgba(255,255,255,.2);border-top-color:#fff;border-radius:50%;animation:sp 1s linear infinite;vertical-align:-3px}
@@ -908,6 +911,7 @@ function renderDetail() {
       <button class="tile" id="tPnr"><div class="ti"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M16 6v12" stroke-dasharray="2 2"/><path d="M6 10h6M6 14h4"/></svg>${f.pnr ? '' : '<span class="paste" id="tPaste">INCOLLA</span>'}</div><b>${esc(f.pnr || 'Codice prenotazione')}</b><span>${f.pnr ? 'Codice prenotazione' : 'Tocca per inserire'}</span></button>
       <button class="tile" id="tSeat"><div class="ti"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 4v9a2 2 0 0 0 2 2h7l2 5M9 15l-2 5M6 11h8"/></svg></div><b>${esc(f.seat || 'Posto')}</b><span>${f.seat ? (f.cabin ? esc(f.cabin) : 'Posto') : 'Tocca per inserire'}</span></button>
     </div>
+    ${!f.sample && s0 && s0 > now - 3600e3 && !isOver(d) ? `<button class="calb${calStale(f) ? ' warn' : f.cal ? ' on' : ''}" id="tCal"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>${f.cal && !calStale(f) ? '<path d="m9 15 2 2 4-4"/>' : '<path d="M12 13v5M9.5 15.5h5"/>'}</svg><span><b>${calStale(f) ? 'Orario cambiato · aggiorna il calendario' : f.cal ? 'Nel calendario' : S.settings.calSub ? 'Nel calendario automatico' : 'Aggiungi al calendario'}</b><i>${calStale(f) ? 'L\'evento ha ancora l\'orario vecchio' : f.cal ? 'Aggiunto il ' + new Date(f.cal).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }) + ' · tocca per aggiungerlo di nuovo' : S.settings.calSub ? 'Si aggiorna da solo · tocca per altre opzioni' : 'Calendario, Outlook o Google Calendar'}</i></span></button>` : ''}
     ${photoHtml(f)}
     ${forecastHtml(f)}
     ${goodToKnow(f)}
@@ -926,6 +930,7 @@ function renderDetail() {
     <div class="card"><h3>Note</h3><textarea id="notes" class="notes" placeholder="Scrivi una nota su questo volo…">${esc(f.notes || '')}</textarea></div>
     <p class="hint" style="text-align:center">${f.updated && !d.manual ? 'Dati AeroDataBox · aggiornati ' + new Date(f.updated).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' }) : d.manual ? 'Volo inserito a mano o importato' : ''}</p>`;
   $('#bk').onclick = () => { detailId = null; render(); };
+  const tc = $('#tCal'); if (tc) tc.onclick = () => calSheet(f);
   CT.querySelectorAll('[data-apt]').forEach(b => b.onclick = () => openAirport(b.dataset.apt));
   const C = CT;
   C.querySelectorAll('[data-go],[data-next]').forEach(b => b.onclick = () => openDetail(b.dataset.go || b.dataset.next));
@@ -965,9 +970,11 @@ function openMore() {
   const f = byId(detailId); if (!f) return;
   openSheet(`<div class="sh"><h3>${esc(f.data.number || f.num)}</h3>${closeB}</div>
     ${f.sample ? '' : '<button class="res" id="m1"><b>Aggiorna dati del volo</b><div class="m">Scarica lo stato più recente da AeroDataBox</div></button><button class="res" id="m2"><b>Aggiorna previsione arrivo</b><div class="m">Statistiche di puntualità degli ultimi mesi</div></button>'}
+    ${f.sample ? '' : '<button class="res" id="m4"><b>Aggiungi al calendario</b><div class="m">Calendario, Outlook o Google Calendar</div></button>'}
     <button class="res" id="m3"><b style="color:var(--bad)">Elimina volo</b><div class="m">Lo rimuove da questo dispositivo</div></button>`);
   const g = id => $('#' + id);
   if (g('m1')) g('m1').onclick = async () => { g('m1').innerHTML = '<span class="spin"></span>'; await refresh(f); closeSheet(); renderDetail(); };
+  if (g('m4')) g('m4').onclick = () => calSheet(f);
   if (g('m2')) g('m2').onclick = async () => { g('m2').innerHTML = '<span class="spin"></span>'; await loadForecast(f, false); closeSheet(); renderDetail(); };
   g('m3').onclick = () => { const b = g('m3'); if (b.dataset.sure) { S.flights = S.flights.filter(x => x.id !== f.id); save(); closeSheet(); detailId = null; render(); toast('Volo eliminato'); } else { b.dataset.sure = 1; b.innerHTML = '<b style="color:var(--bad)">Tocca ancora per confermare</b>'; } };
 }
@@ -1159,7 +1166,7 @@ function openAdd() {
         R.querySelectorAll('.res').forEach(b => b.onclick = () => {
           const d = list[+b.dataset.i], num = (d.number || '').replace(/\s+/g, '').toUpperCase() || (byRoute ? '' : $('#aN').value.replace(/\s+/g, '').toUpperCase());
           if (S.flights.some(f => f.num === num && f.date === date && code(apt(f.data.departure)) === code(apt(d.departure)))) { toast('Questo volo è già nei tuoi voli'); return; }
-          const f = { id: newId(), num, date, data: d, updated: Date.now() }; logIt(f, 'Volo aggiunto · dati AeroDataBox'); S.flights.push(f); save(); closeSheet(); toast(`${num} aggiunto`); openDetail(f.id);
+          const f = { id: newId(), num, date, data: d, updated: Date.now() }; logIt(f, 'Volo aggiunto · dati AeroDataBox'); S.flights.push(f); save(); closeSheet(); toast(`${num} aggiunto`); openDetail(f.id); calAfterAdd(f);
         });
       } catch (err) { R.innerHTML = `<p class="hint" style="color:var(--bad)">${esc(err.message)}</p>`; }
     };
@@ -1180,7 +1187,7 @@ function openAdd() {
         let arrDate = date; if (t1 && t2 && t2 < t1) { const x = new Date(date + 'T12:00'); x.setDate(x.getDate() + 1); arrDate = `${x.getFullYear()}-${pad(x.getMonth() + 1)}-${pad(x.getDate())}`; }
         const data = mkData({ airline: m[1], flight: m[2], from, to, date, depS: t1 ? `${date}T${t1}` : null, arrS: t2 ? `${arrDate}T${t2}` : null, aircraft: $('#mA').value.trim() });
         const f = { id: newId(), num, date, data, seat: $('#mS').value.trim().toUpperCase() || undefined, updated: Date.now() };
-        logIt(f, 'Volo aggiunto a mano'); S.flights.push(f); save(); closeSheet(); toast(`${num} aggiunto`); openDetail(f.id);
+        logIt(f, 'Volo aggiunto a mano'); S.flights.push(f); save(); closeSheet(); toast(`${num} aggiunto`); openDetail(f.id); calAfterAdd(f);
       } catch (err) { $('#mE').textContent = err.message; }
     };
   } else {
@@ -1437,6 +1444,99 @@ async function pushBox() {
   $('#pX').onclick = () => { s.push = ''; save(); pushBox(); };
 }
 
+/* ---- Calendario (.ics) · stesso codice nell'app e nel server ---- */
+function buildIcs(flights, name) {
+  const T = t => t && t.utc ? Date.parse(t.utc.replace(' ', 'T').replace(/Z?$/, 'Z')) : NaN;
+  const E = s => s ? (s.revisedTime || s.predictedTime || s.runwayTime || s.scheduledTime) : null;
+  const H = t => t && t.local ? t.local.slice(11, 16) : '';
+  const esc = s => String(s == null ? '' : s).replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+  const dt = ms => new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+  const fold = l => { const out = []; while (l.length > 60) { out.push(l.slice(0, 60)); l = ' ' + l.slice(60); } out.push(l); return out.join('\r\n'); };
+  const now = dt(Date.now()), L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Contrail//Voli//IT', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH'];
+  if (name) L.push('X-WR-CALNAME:' + esc(name), 'X-WR-CALDESC:Voli sincronizzati da Contrail', 'REFRESH-INTERVAL;VALUE=DURATION:PT1H', 'X-PUBLISHED-TTL:PT1H');
+  for (const f of flights) {
+    const d = f.data || {}, dep = d.departure || {}, arr = d.arrival || {}, A = dep.airport || {}, B = arr.airport || {};
+    const s = T(E(dep)); if (!isFinite(s)) continue;
+    let e = T(E(arr)); if (!isFinite(e) || e <= s) e = s + 2 * 3600e3;
+    const ca = A.iata || A.icao || '', cb = B.iata || B.icao || '', cityA = A.municipalityName || A.shortName || A.name || ca, cityB = B.municipalityName || B.shortName || B.name || cb;
+    const num = d.number || f.num || '', canc = /^Canceled/.test(d.status || ''), al = (d.airline && d.airline.name) || '', ac = (d.aircraft && d.aircraft.model) || '';
+    const dl = (x) => { const a = T(E(x)), b = T(x.scheduledTime); return isFinite(a) && isFinite(b) ? Math.round((a - b) / 60000) : 0; };
+    const desc = [
+      `${num}${al ? ' · ' + al : ''}`,
+      `Partenza ${H(E(dep))} ora locale · ${A.name || cityA} (${ca})${dep.terminal ? ' · Terminal ' + dep.terminal : ''}${dep.gate ? ' · Gate ' + dep.gate : ''}${dl(dep) >= 5 ? ` · ${dl(dep)} min di ritardo` : ''}`,
+      `Arrivo ${H(E(arr))} ora locale · ${B.name || cityB} (${cb})${arr.terminal ? ' · Terminal ' + arr.terminal : ''}${arr.baggageBelt ? ' · Nastro ' + arr.baggageBelt : ''}`,
+      ac ? 'Aereo: ' + ac : '', f.seat ? 'Posto: ' + f.seat : '', f.pnr ? 'Prenotazione: ' + f.pnr : '', canc ? 'VOLO CANCELLATO' : '', '', 'Aggiunto da Contrail'
+    ].filter((x, i, a) => x || (i > 0 && a[i - 1])).join('\n');
+    const mod = f.mod || f.updated || Date.now();
+    L.push('BEGIN:VEVENT', `UID:${f.id}@contrail`, `DTSTAMP:${now}`, `LAST-MODIFIED:${dt(mod)}`, `SEQUENCE:${Math.max(0, Math.floor((mod - 1.7e12) / 60000))}`,
+      `DTSTART:${dt(s)}`, `DTEND:${dt(e)}`, 'SUMMARY:' + esc(`${canc ? 'Cancellato · ' : ''}✈ ${num} ${cityA} → ${cityB}`),
+      'LOCATION:' + esc(`${A.name || cityA} (${ca})${dep.terminal ? ' · Terminal ' + dep.terminal : ''}`), 'DESCRIPTION:' + esc(desc),
+      `STATUS:${canc ? 'CANCELLED' : 'CONFIRMED'}`, 'TRANSP:OPAQUE');
+    if (!canc && s > Date.now()) L.push('BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + esc(`${num} parte tra 3 ore`), 'TRIGGER:-PT3H', 'END:VALARM');
+    L.push('END:VEVENT');
+  }
+  L.push('END:VCALENDAR');
+  return L.map(fold).join('\r\n') + '\r\n';
+}
+
+const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+const calFlight = f => ({ ...f, data: { ...f.data, departure: { ...f.data.departure, airport: apt(f.data.departure) }, arrival: { ...f.data.arrival, airport: apt(f.data.arrival) } } });
+async function calSecret() { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('contrail-cal:' + (S.settings.gh || ''))); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('').slice(0, 32); }
+const calReady = () => !!(S.settings.gh && S.settings.push);
+async function calFeedUrl() { return `${pushUrl()}/cal/${await calSecret()}.ics`; }
+const calStart = f => ut(eff(f.data.departure));
+const calStale = f => f.cal && f.calT && calStart(f) && Math.abs(calStart(f) - f.calT) >= 5 * 60e3;
+function markCal(f) { f.cal = Date.now(); f.calT = +calStart(f) || 0; save(); }
+// file .ics di un volo: iPhone lo apre tramite il server (Safari mostra "Aggiungi a Calendario"), gli altri lo scaricano
+async function calDownload(f) {
+  const txt = buildIcs([calFlight(f)]), name = (f.data.number || f.num || 'volo').replace(/\s+/g, '');
+  if (isIOS() && pushUrl() && S.settings.gh) {
+    const b64 = btoa(unescape(encodeURIComponent(txt))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    window.open(`${pushUrl()}/cal/${await calSecret()}/one.ics?n=${encodeURIComponent(name)}&d=${b64}`, '_blank');
+  } else {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/calendar;charset=utf-8' })); a.download = name + '.ics';
+    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+  }
+  markCal(f);
+}
+function calGoogle(f) {
+  const d = f.data, A = apt(d.departure), B = apt(d.arrival), s = calStart(f), e = ut(eff(d.arrival)) || new Date(+s + 2 * 3600e3);
+  const z = x => new Date(x).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+  const q = new URLSearchParams({ action: 'TEMPLATE', text: `✈ ${d.number || f.num} ${city(A)} → ${city(B)}`, dates: `${z(s)}/${z(e)}`, location: `${A.name || city(A)} (${code(A)})`, details: `Partenza ${hm(eff(d.departure))} da ${code(A)}${d.departure.terminal ? ' · Terminal ' + d.departure.terminal : ''}\nArrivo ${hm(eff(d.arrival))} a ${code(B)}${f.pnr ? '\nPrenotazione: ' + f.pnr : ''}\n\nAggiunto da Contrail` });
+  window.open('https://calendar.google.com/calendar/render?' + q, '_blank'); markCal(f);
+}
+function calSheet(f, afterAdd) {
+  const sub = S.settings.calSub;
+  openSheet(`<div class="sh"><h3>${afterAdd ? 'Aggiungere al calendario?' : 'Calendario'}</h3>${closeB}</div>
+    ${sub ? `<p class="hint" style="margin-top:0">Sei iscritto al calendario automatico di Contrail: questo volo comparirà da solo (entro circa un'ora) e si aggiornerà se cambia orario.</p>` : ''}
+    ${calStale(f) ? '<p class="hint" style="color:var(--warn);margin-top:0">L\'orario è cambiato da quando l\'hai aggiunto: aggiungilo di nuovo per aggiornare l\'evento (Calendario e Outlook sostituiscono quello vecchio).</p>' : ''}
+    <button class="res" id="c1"><b>${isIOS() ? 'Calendario di iPhone' : /Windows/.test(navigator.userAgent) ? 'Outlook / Calendario di Windows' : /Macintosh/.test(navigator.userAgent) ? 'Calendario del Mac / Outlook' : 'Calendario del dispositivo'}</b><div class="m">${isIOS() && !(pushUrl() && S.settings.gh) ? 'Scarica il file .ics: aprilo da Download per aggiungerlo' : 'Evento con orari, terminal, prenotazione e promemoria 3 ore prima'}</div></button>
+    <button class="res" id="c2"><b>Google Calendar</b><div class="m">Apre Google Calendar con l'evento già compilato</div></button>
+    ${afterAdd ? '<button class="res" id="c3"><b>Non ora</b><div class="m">Puoi farlo dopo dal dettaglio del volo</div></button>' : ''}
+    ${!sub ? `<p class="hint">Vuoi che tutti i voli futuri compaiano da soli e si aggiornino con i ritardi? Attiva il <b>calendario automatico</b> in Profilo.</p>` : ''}
+    ${afterAdd ? `<p class="hint"><button class="link" id="c4" style="padding:0;min-height:0">${S.settings.calAsk === false ? 'Chiedimelo dopo ogni volo aggiunto' : 'Non chiedermelo più'}</button></p>` : ''}`);
+  $('#c1').onclick = async () => { await calDownload(f); closeSheet(); if (detailId === f.id) renderDetail(); };
+  $('#c2').onclick = () => { calGoogle(f); closeSheet(); if (detailId === f.id) renderDetail(); };
+  if ($('#c3')) $('#c3').onclick = closeSheet;
+  if ($('#c4')) $('#c4').onclick = () => { S.settings.calAsk = S.settings.calAsk === false; persist(); closeSheet(); toast(S.settings.calAsk ? 'Te lo chiederò dopo ogni volo futuro' : 'Ok: lo trovi nel dettaglio del volo'); };
+}
+// dopo aver aggiunto un volo futuro
+function calAfterAdd(f) {
+  if (!(calStart(f) > Date.now()) || f.sample) return;
+  if (S.settings.calSub) { toast('Comparirà nel calendario entro circa un\'ora'); return; }
+  if (S.settings.calAsk !== false) setTimeout(() => calSheet(f, true), 350);
+}
+function calBox() {
+  const el = $('#calBox'); if (!el) return; const s = S.settings;
+  if (!calReady()) { el.innerHTML = `<p class="hint" style="margin-top:0">Il calendario automatico mostra tutti i tuoi voli futuri in Calendario, Outlook o Google Calendar e li aggiorna da solo. Serve il server delle notifiche: collegalo qui sopra. Intanto puoi aggiungere i singoli voli dal loro dettaglio.</p>`; return; }
+  el.innerHTML = `${s.calSub ? '<div class="syncst ok"><b>Calendario automatico attivo</b><span>I voli compaiono e si aggiornano da soli (il calendario controlla circa ogni ora)</span></div>' : '<p class="hint" style="margin-top:0">Tutti i voli futuri compaiono da soli nel calendario e si aggiornano con orari, gate e cancellazioni. Funziona su iPhone, Mac, Outlook e Google Calendar.</p>'}
+    <div class="btns">${isIOS() || /Macintosh/.test(navigator.userAgent) ? '<button class="btn p" id="kS">Iscriviti con Calendario</button>' : '<button class="btn p" id="kS">Iscriviti con Outlook / Calendario</button>'}<button class="btn" id="kC">Copia indirizzo</button></div>
+    <p class="hint">Per Google Calendar (dal computer): Altri calendari → <b>+</b> → Da URL → incolla l'indirizzo. Google aggiorna più lentamente (anche diverse ore). ${s.calSub ? '<button class="link" id="kX" style="padding:0;min-height:0">Segna come non attivo</button>' : ''}</p>`;
+  $('#kS').onclick = async () => { const u = (await calFeedUrl()).replace(/^https?:/, 'webcal:'); s.calSub = true; persist(); location.href = u; setTimeout(calBox, 500); };
+  $('#kC').onclick = async () => { const u = await calFeedUrl(); try { await navigator.clipboard.writeText(u); toast('Indirizzo del calendario copiato'); } catch (e) { prompt('Copia questo indirizzo', u); } s.calSub = true; persist(); calBox(); };
+  const x = $('#kX'); if (x) x.onclick = () => { s.calSub = false; persist(); calBox(); };
+}
+
 /* ---- Impostazioni ---- */
 function openSettings() {
   const s = S.settings, canN = 'Notification' in window;
@@ -1448,6 +1548,7 @@ function openSettings() {
     <select class="in" id="sE">${[[0, 'Disattivato'], [15, 'Ogni 15 minuti'], [30, 'Ogni 30 minuti'], [60, 'Ogni ora']].map(([v, t]) => `<option value="${v}" ${+s.every === v ? 'selected' : ''}>${t}</option>`).join('')}</select>
     <p class="hint">${s.push ? 'Il server delle notifiche controlla già i voli: con l\'app aperta i dati arrivano dalla sincronizzazione, senza consumare altre unità.' : 'Aggiorna solo i voli delle prossime 36 ore, al massimo ogni 10 minuti. Ogni aggiornamento usa 2 unità del piano API.'}</p>
     <label class="f">Notifiche con l'app chiusa</label><div id="pushBox"></div>
+    <label class="f">Calendario automatico</label><div id="calBox"></div>
     <label class="f">Avvisi con l'app aperta</label>
     <div class="btns" style="margin-top:0"><button class="btn" id="sNo" ${canN ? '' : 'disabled'}>${!canN ? 'Aggiungi l’app alla schermata Home per attivarle' : s.notify && Notification.permission === 'granted' ? 'Attive · tocca per disattivare' : 'Attiva notifiche'}</button></div>
     <label class="f">Sincronizzazione tra dispositivi</label><div id="syncBox"></div>
@@ -1456,7 +1557,7 @@ function openSettings() {
     <label class="f" for="sH">Host API (avanzato)</label><input class="in" id="sH" value="${esc(s.host)}" autocomplete="off">
     <div class="btns"><button class="btn p" id="sS">Salva</button></div>
     <p class="hint" style="text-align:center;margin-top:18px">${S.flights.length} voli salvati su questo dispositivo</p>`);
-  syncBox(); pushBox(); if (S.settings.gh) syncNow(false);
+  syncBox(); pushBox(); calBox(); if (S.settings.gh) syncNow(false);
   $('#sNo').onclick = async () => { if (s.notify) { s.notify = false; save(); return openSettings(); } try { const p = await Notification.requestPermission(); s.notify = p === 'granted'; save(); toast(s.notify ? 'Notifiche attivate' : 'Permesso negato: abilitale in Impostazioni di iOS'); } catch (e) { toast('Notifiche non disponibili qui'); } openSettings(); };
   $('#sX').onclick = async () => {
     const blob = new Blob([JSON.stringify({ flights: S.flights.filter(f => !f.sample) })], { type: 'application/json' }), name = `contrail-backup-${todayLocal()}.json`, file = new File([blob], name, { type: 'application/json' });
