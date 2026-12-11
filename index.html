@@ -286,6 +286,11 @@ body.desk .pp .v{font-size:30px}body.desk .pp .v.s{font-size:24px}
 .avatar.sync-ok{box-shadow:0 0 0 3px var(--panel),0 0 0 5px var(--ok)}.avatar.sync-err{box-shadow:0 0 0 3px var(--panel),0 0 0 5px var(--bad)}.avatar.sync-run{box-shadow:0 0 0 3px var(--panel),0 0 0 5px var(--sky)}
 .syncst{border-radius:14px;padding:12px 14px;display:grid;gap:2px}.syncst span{font-size:14px;opacity:.85}
 .syncst.ok{background:rgba(48,209,88,.14);color:var(--ok)}.syncst.err{background:rgba(255,69,58,.14);color:var(--bad)}
+.apick{display:none;position:absolute;z-index:20;left:0;right:0;top:calc(100% + 4px);min-width:250px;background:var(--card2);border:1px solid rgba(255,255,255,.14);border-radius:14px;box-shadow:0 12px 30px rgba(0,0,0,.5);overflow:hidden;max-height:300px;overflow-y:auto}
+.two>div:last-child .apick{left:auto;right:0}
+.apick button{display:grid;width:100%;text-align:left;padding:10px 14px;gap:1px;border-bottom:1px solid var(--line)}
+.apick button:hover,.apick button:focus{background:rgba(10,132,255,.25)}
+.apick b{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.apick span{font-size:13px;color:var(--mute2)}
 .toast{position:fixed;left:50%;top:calc(var(--sat) + 10px);transform:translateX(-50%);z-index:90;border-radius:20px;padding:12px 18px;max-width:92vw;font-size:15px;display:none}
 .toast.on{display:block;animation:up .25s ease-out}
 .spin{display:inline-block;width:18px;height:18px;border:2px solid rgba(255,255,255,.2);border-top-color:#fff;border-radius:50%;animation:sp 1s linear infinite;vertical-align:-3px}
@@ -432,23 +437,38 @@ function mkData(o) {
 }
 
 /* ================= API AeroDataBox ================= */
+// Il piano Basic di AeroDataBox accetta 1 richiesta al secondo: le richieste vengono distanziate e, se serve, ripetute una volta
+let adbLast = 0;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function adbFetch(url, headers) {
+  for (let i = 0; i < 3; i++) {
+    const wait = adbLast + 1100 - Date.now(); if (wait > 0) await sleep(wait);
+    adbLast = Date.now();
+    const r = await fetch(url, { headers });
+    if (r.status !== 429) return r;
+    const t = await r.text().catch(() => '');
+    if (/quota|exceeded|monthly|plan/i.test(t) && !/too many requests|rate limit/i.test(t)) throw new Error('Hai esaurito le unità AeroDataBox del tuo piano: controlla la pagina Pricing / Billing di RapidAPI. I voli vecchi puoi aggiungerli "A mano" senza consumare unità.');
+    await sleep(1600 * (i + 1));
+  }
+  throw new Error('AeroDataBox è occupato (troppe richieste ravvicinate). Riprova tra qualche secondo.');
+}
 async function api(num, date) {
   const { key, host } = S.settings;
   if (!key) throw new Error('Inserisci la chiave API nelle impostazioni (tocca il tuo profilo in alto).');
-  const r = await fetch(`https://${host}/flights/number/${encodeURIComponent(num)}/${date}?withAircraftImage=true&withLocation=true`, { headers: { 'X-RapidAPI-Key': key, 'X-RapidAPI-Host': host } });
+  const r = await adbFetch(`https://${host}/flights/number/${encodeURIComponent(num)}/${date}?withAircraftImage=true&withLocation=true`, { 'X-RapidAPI-Key': key, 'X-RapidAPI-Host': host });
   if (r.status === 204 || r.status === 404) return [];
   if (r.status === 401 || r.status === 403) throw new Error('Chiave API non valida o non abbonata ad AeroDataBox.');
-  if (r.status === 429) throw new Error('Limite di richieste del piano raggiunto.');
+  if (r.status === 429) throw new Error('Limite di richieste di AeroDataBox raggiunto. Riprova tra poco.');
   if (!r.ok) throw new Error(`Errore del servizio (${r.status}).`);
   const j = await r.json(); return Array.isArray(j) ? j : [j];
 }
 async function apiGet(path) {
   const { key, host } = S.settings;
   if (!key) throw new Error('Inserisci la chiave API nelle impostazioni (tocca il tuo profilo in alto).');
-  const r = await fetch(`https://${host}${path}`, { headers: { 'X-RapidAPI-Key': key, 'X-RapidAPI-Host': host } });
+  const r = await adbFetch(`https://${host}${path}`, { 'X-RapidAPI-Key': key, 'X-RapidAPI-Host': host });
   if (r.status === 204 || r.status === 404) return null;
   if (r.status === 401 || r.status === 403) throw new Error('Chiave API non valida o piano non abilitato per questa richiesta.');
-  if (r.status === 429) throw new Error('Limite di richieste del piano raggiunto.');
+  if (r.status === 429) throw new Error('Limite di richieste di AeroDataBox raggiunto. Riprova tra poco.');
   if (r.status === 400) throw new Error('Il servizio non ha dati per questa data (troppo indietro o troppo avanti nel tempo).');
   if (!r.ok) throw new Error(`Errore del servizio (${r.status}).`);
   return r.json();
@@ -456,10 +476,11 @@ async function apiGet(path) {
 // Ricerca per tratta: partenze dall'aeroporto di origine nel giorno indicato (2 finestre da 12 ore), filtrate per destinazione
 async function apiRoute(from, to, date) {
   const q = '?direction=Departure&withLeg=true&withCancelled=true&withCodeshared=false&withCargo=false&withPrivate=false&withLocation=false';
-  const parts = await Promise.all([[`${date}T00:00`, `${date}T11:59`], [`${date}T12:00`, `${date}T23:59`]].map(([a, b]) => apiGet(`/flights/airports/iata/${from}/${a}/${b}${q}`)));
+  const froms = [].concat(from), tos = new Set([].concat(to)), parts = [];
+  for (const o of froms) for (const [a, b] of [[`${date}T00:00`, `${date}T11:59`], [`${date}T12:00`, `${date}T23:59`]]) parts.push(await apiGet(`/flights/airports/iata/${o}/${a}/${b}${q}`));
   const all = parts.flatMap(j => (j && j.departures) || []);
   const seen = new Set();
-  return all.filter(d => d.arrival && apt(d.arrival).iata === to).filter(d => { const k = d.number + (d.departure && d.departure.scheduledTime && d.departure.scheduledTime.utc); if (seen.has(k)) return false; seen.add(k); return true; })
+  return all.filter(d => d.arrival && tos.has(apt(d.arrival).iata)).filter(d => { const k = d.number + (d.departure && d.departure.scheduledTime && d.departure.scheduledTime.utc); if (seen.has(k)) return false; seen.add(k); return true; })
     .sort((a, b) => (ut(a.departure.scheduledTime) || 0) - (ut(b.departure.scheduledTime) || 0));
 }
 async function loadPhoto(reg, quiet) {
@@ -473,10 +494,10 @@ async function loadPhoto(reg, quiet) {
 async function apiDelays(num) {
   const { key, host } = S.settings;
   if (!key) throw new Error('Serve la chiave API.');
-  const r = await fetch(`https://${host}/flights/${encodeURIComponent(num)}/delays`, { headers: { 'X-RapidAPI-Key': key, 'X-RapidAPI-Host': host } });
+  const r = await adbFetch(`https://${host}/flights/${encodeURIComponent(num)}/delays`, { 'X-RapidAPI-Key': key, 'X-RapidAPI-Host': host });
   if (r.status === 204 || r.status === 404) return null;
   if (r.status === 401 || r.status === 403) throw new Error('Il tuo piano non include le statistiche di puntualità.');
-  if (r.status === 429) throw new Error('Limite di richieste del piano raggiunto.');
+  if (r.status === 429) throw new Error('Limite di richieste di AeroDataBox raggiunto. Riprova tra poco.');
   if (!r.ok) throw new Error(`Errore del servizio (${r.status}).`);
   return r.json();
 }
@@ -1037,6 +1058,75 @@ sbg.addEventListener('click', e => { if (e.target === sbg || e.target.closest('[
 const closeB = `<button class="circ" data-close aria-label="Chiudi">${ICON.x}</button>`;
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
+/* ---- Ricerca aeroporti per città, nome o codice ---- */
+const METRO = { // città con più aeroporti: nome italiano → codici
+  'Milano': ['LIN', 'MXP', 'BGY'], 'Londra': ['LHR', 'LGW', 'STN', 'LTN', 'LCY', 'SEN'], 'Parigi': ['CDG', 'ORY', 'BVA'], 'Roma': ['FCO', 'CIA'],
+  'New York': ['JFK', 'EWR', 'LGA'], 'Tokyo': ['HND', 'NRT'], 'Venezia': ['VCE', 'TSF'], 'Istanbul': ['IST', 'SAW'], 'Stoccolma': ['ARN', 'BMA', 'NYO'],
+  'Oslo': ['OSL', 'TRF'], 'Bruxelles': ['BRU', 'CRL'], 'Mosca': ['SVO', 'DME', 'VKO'], 'Washington': ['IAD', 'DCA', 'BWI'], 'Chicago': ['ORD', 'MDW'],
+  'Los Angeles': ['LAX', 'BUR', 'LGB'], 'San Francisco': ['SFO', 'OAK', 'SJC'], 'Miami': ['MIA', 'FLL'], 'Bangkok': ['BKK', 'DMK'], 'Shanghai': ['PVG', 'SHA'],
+  'Pechino': ['PEK', 'PKX'], 'Seul': ['ICN', 'GMP'], 'Osaka': ['KIX', 'ITM'], 'Buenos Aires': ['EZE', 'AEP'], 'San Paolo': ['GRU', 'CGH', 'VCP'],
+  'Toronto': ['YYZ', 'YTZ'], 'Francoforte': ['FRA', 'HHN'], 'Dubai': ['DXB', 'DWC'], 'Barcellona': ['BCN', 'GRO', 'REU'], 'Glasgow': ['GLA', 'PIK'], 'Belfast': ['BFS', 'BHD']
+};
+const ALIAS = { // nome italiano → nome inglese usato nell'archivio aeroporti
+  milano: 'milan', monaco: 'munich', 'monaco di baviera': 'munich', roma: 'rome', venezia: 'venice', firenze: 'florence', napoli: 'naples', torino: 'turin', genova: 'genoa',
+  londra: 'london', parigi: 'paris', francoforte: 'frankfurt', copenaghen: 'copenhagen', bruxelles: 'brussels', lisbona: 'lisbon', atene: 'athens', mosca: 'moscow',
+  varsavia: 'warsaw', praga: 'prague', zurigo: 'zurich', ginevra: 'geneva', barcellona: 'barcelona', siviglia: 'seville', pechino: 'beijing', 'il cairo': 'cairo',
+  edimburgo: 'edinburgh', stoccolma: 'stockholm', lione: 'lyon', marsiglia: 'marseille', nizza: 'nice', colonia: 'cologne', amburgo: 'hamburg', berlino: 'berlin',
+  bucarest: 'bucharest', cracovia: 'krakow', salonicco: 'thessaloniki', tolosa: 'toulouse', lussemburgo: 'luxembourg', 'san paolo': 'sao paulo', gerusalemme: 'jerusalem',
+  seul: 'seoul', tokio: 'tokyo', 'nuova york': 'new york', anversa: 'antwerp', belgrado: 'belgrade', danzica: 'gdansk', spalato: 'split', lubiana: 'ljubljana',
+  maiorca: 'palma de mallorca', palma: 'palma de mallorca', minorca: 'menorca', 'citta del messico': 'mexico city', siracusa: 'syracuse', copenhagen: 'copenhagen',
+  'l\'aia': 'the hague', dublino: 'dublin', vilnius: 'vilnius', riga: 'riga', tallinn: 'tallinn', helsinki: 'helsinki', sofia: 'sofia', istanbul: 'istanbul'
+};
+const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+const JUNK = /railway|station|bus |heliport|all airports|metropolitan|ferry|harbour|harbor|seaplane|\bhbf\b|hauptbahnhof|train|\brail/i;
+function aptSearch(q, groups) {
+  const n = norm(q), Q = q.trim().toUpperCase(); if (n.length < 2) return [];
+  const terms = [n, ...Object.keys(ALIAS).filter(k => k.startsWith(n)).map(k => ALIAS[k])];
+  const mine = new Set(S.flights.flatMap(f => [code(apt(f.data.departure)), code(apt(f.data.arrival))]));
+  const inMetro = new Map(); Object.values(METRO).forEach(cs => cs.forEach((c, i) => inMetro.set(c, 12 - i * 2))); // il primo aeroporto della città è il principale
+  const out = [];
+  if (groups) Object.entries(METRO).forEach(([it, codes]) => { if (norm(it).startsWith(n) || terms.some(t => t.length > 2 && norm(it) === t)) out.push({ codes, label: `${it} · tutti gli aeroporti`, sub: codes.join(', '), score: 95 }); });
+  for (const [c, a] of Object.entries(DB)) {
+    if (JUNK.test(a[0])) continue;
+    const city = norm(a[1]), name = norm(a[0]);
+    let sc = 0;
+    if (c === Q) sc = 100;
+    else if (terms.some(t => city === t)) sc = 70;
+    else if (terms.some(t => city.startsWith(t))) sc = 60;
+    else if (terms.some(t => name.startsWith(t))) sc = 45;
+    else if (n.length >= 3 && terms.some(t => name.includes(t) || city.includes(t))) sc = 25;
+    if (!sc) continue;
+    if (mine.has(c)) sc += 15; if (inMetro.has(c)) sc += inMetro.get(c); if (/intl|international/i.test(a[0])) sc += 5;
+    out.push({ codes: [c], label: `${c} · ${a[0]}`, sub: `${a[1]}, ${a[2]}`, score: sc });
+  }
+  return out.sort((x, y) => y.score - x.score).slice(0, 8);
+}
+// collega un campo di testo al menu dei suggerimenti
+function aptPicker(input, groups, onPick) {
+  const box = document.createElement('div'); box.className = 'apick'; input.parentNode.style.position = 'relative'; input.parentNode.appendChild(box);
+  let items = [];
+  const close = () => { box.innerHTML = ''; box.style.display = 'none'; };
+  const pick = it => { input.value = it.codes.length > 1 ? it.label.replace(' · tutti gli aeroporti', ' (tutti)') : `${it.codes[0]} · ${DB[it.codes[0]] ? DB[it.codes[0]][1] : ''}`; input.dataset.codes = it.codes.join(','); close(); onPick && onPick(); };
+  input.addEventListener('input', () => {
+    delete input.dataset.codes; items = aptSearch(input.value, groups);
+    if (!items.length) return close();
+    box.innerHTML = items.map((it, i) => `<button type="button" data-i="${i}"><b>${esc(it.label)}</b><span>${esc(it.sub)}</span></button>`).join(''); box.style.display = 'block';
+    box.querySelectorAll('button').forEach(b => b.onmousedown = e => { e.preventDefault(); pick(items[+b.dataset.i]); });
+    onPick && onPick();
+  });
+  input.addEventListener('keydown', e => { if (e.key === 'Enter' && box.style.display === 'block' && items[0]) { e.preventDefault(); pick(items[0]); } if (e.key === 'Escape') close(); });
+  input.addEventListener('blur', () => setTimeout(close, 150));
+  close();
+}
+// codici scelti in un campo: quelli selezionati, oppure un codice IATA scritto a mano, oppure il primo suggerimento
+function aptCodes(input, groups) {
+  if (input.dataset.codes) return input.dataset.codes.split(',');
+  const v = input.value.trim(), up = v.toUpperCase();
+  if (/^[A-Z]{3}$/.test(up) && DB[up]) return [up];
+  const s = aptSearch(v, groups); return s.length ? s[0].codes : [];
+}
+const aptLabel = codes => codes.length > 1 ? codes.join('/') : codes[0] || '?';
+
 let addTab = 'api', searchMode = 'num';
 function openAdd() {
   openSheet(`<div class="sh"><h3>Aggiungi volo</h3>${closeB}</div>
@@ -1046,21 +1136,22 @@ function openAdd() {
   if (addTab === 'api') {
     B.innerHTML = `<div class="tabs3" style="margin-top:12px;background:none;padding:0;gap:8px"><button data-m="num" class="chip ${searchMode === 'num' ? 'on' : ''}">Per numero di volo</button><button data-m="route" class="chip ${searchMode === 'route' ? 'on' : ''}">Per tratta</button></div>
       <form id="af">${searchMode === 'num' ? `<label class="f" for="aN">Numero del volo</label><input class="in" id="aN" placeholder="es. LH5190" autocapitalize="characters" autocomplete="off" required>`
-      : `<div class="two"><div><label class="f" for="aF">Da (codice aeroporto)</label><input class="in" id="aF" placeholder="LIN" maxlength="3" autocapitalize="characters" autocomplete="off" required></div><div><label class="f" for="aT">A (codice aeroporto)</label><input class="in" id="aT" placeholder="MUC" maxlength="3" autocapitalize="characters" autocomplete="off" required></div></div><div class="hint" id="aCity"></div>`}
+      : `<div class="two"><div><label class="f" for="aF">Da</label><input class="in" id="aF" placeholder="Milano o LIN" autocomplete="off" autocorrect="off" spellcheck="false" required></div><div><label class="f" for="aT">A</label><input class="in" id="aT" placeholder="Monaco o MUC" autocomplete="off" autocorrect="off" spellcheck="false" required></div></div><div class="hint" id="aCity"></div>`}
       <label class="f" for="aD">Data di partenza</label><input class="in" id="aD" type="date" value="${todayLocal()}" required>
       <div class="btns"><button class="btn p" type="submit">Cerca volo</button></div></form><div id="aR"></div>
-      ${S.settings.key ? `<p class="hint">${searchMode === 'route' ? 'Mostra tutti i voli diretti tra i due aeroporti in quel giorno. Usa 4 unità del piano API (2 ricerche da 12 ore).' : 'Dati in tempo reale da AeroDataBox. Funziona anche per i voli passati.'}</p>` : '<p class="hint">Serve la chiave API: tocca il tuo profilo in alto per inserirla. Nel frattempo puoi aggiungere i voli a mano.</p>'}`;
+      ${S.settings.key ? `<p class="hint">${searchMode === 'route' ? 'Scrivi la città o l\'aeroporto e scegli dall\'elenco. Mostra tutti i voli diretti di quel giorno. Usa 4 unità API per ogni aeroporto di partenza (per le città con più aeroporti, fino a 3).' : 'Dati in tempo reale da AeroDataBox. Funziona anche per i voli passati.'}</p>` : '<p class="hint">Serve la chiave API: tocca il tuo profilo in alto per inserirla. Nel frattempo puoi aggiungere i voli a mano.</p>'}`;
     B.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { searchMode = b.dataset.m; openAdd(); });
     if (searchMode === 'num') $('#aN').focus(); else {
       $('#aF').focus();
-      const sc = () => { const a = DB[$('#aF').value.toUpperCase()], b = DB[$('#aT').value.toUpperCase()]; $('#aCity').textContent = [a && a[1], b && b[1]].filter(Boolean).join(' → '); };
-      $('#aF').oninput = $('#aT').oninput = sc;
+      const sc = () => { const a = $('#aF').value.trim() ? aptCodes($('#aF'), true) : [], b = $('#aT').value.trim() ? aptCodes($('#aT'), true) : []; $('#aCity').textContent = a.length && b.length ? `${aptLabel(a)} → ${aptLabel(b)} · ${a.length * 4} unità API` : ''; };
+      aptPicker($('#aF'), true, sc); aptPicker($('#aT'), true, sc);
     }
     $('#af').onsubmit = async e => {
       e.preventDefault(); const date = $('#aD').value, R = $('#aR');
-      const byRoute = searchMode === 'route', from = byRoute ? $('#aF').value.trim().toUpperCase() : '', to = byRoute ? $('#aT').value.trim().toUpperCase() : '';
-      if (byRoute && (!DB[from] || !DB[to])) { R.innerHTML = `<p class="hint" style="color:var(--bad)">Codice aeroporto non riconosciuto: ${esc(!DB[from] ? from : to)}</p>`; return; }
-      R.innerHTML = `<p class="hint"><span class="spin"></span>  ${byRoute ? 'Cerco tutti i voli ' + esc(from) + ' → ' + esc(to) + '…' : 'Cerco…'}</p>`;
+      const byRoute = searchMode === 'route', from = byRoute ? aptCodes($('#aF'), true).slice(0, 3) : [], to = byRoute ? aptCodes($('#aT'), true) : [];
+      if (date < `${new Date().getFullYear() - 2}-01-01` && !R.dataset.old) { R.dataset.old = 1; R.innerHTML = '<p class="hint" style="color:var(--late)">Per voli di diversi anni fa AeroDataBox di solito non ha dati e la ricerca consuma comunque unità. Ti conviene usare la scheda <b>A mano</b>, che è gratis. Tocca di nuovo "Cerca volo" per provare lo stesso.</p>'; return; }
+      if (byRoute && (!from.length || !to.length)) { R.innerHTML = `<p class="hint" style="color:var(--bad)">Non trovo l'aeroporto di ${!from.length ? 'partenza' : 'arrivo'}: scegli un suggerimento dall'elenco.</p>`; return; }
+      R.innerHTML = `<p class="hint"><span class="spin"></span>  ${byRoute ? 'Cerco tutti i voli ' + esc(aptLabel(from)) + ' → ' + esc(aptLabel(to)) + (from.length > 1 ? ` (${from.length} aeroporti, qualche secondo)` : '') + '…' : 'Cerco…'}</p>`;
       try {
         const list = byRoute ? await apiRoute(from, to, date) : await api($('#aN').value.replace(/\s+/g, '').toUpperCase(), date);
         if (!list.length) { R.innerHTML = `<p class="hint">${byRoute ? 'Nessun volo diretto trovato su questa tratta in questa data.' : 'Nessun volo trovato con questo numero in questa data.'}</p>`; return; }
@@ -1075,15 +1166,14 @@ function openAdd() {
   } else if (addTab === 'man') {
     B.innerHTML = `<form id="mf"><p class="hint">Per i voli passati o quando non vuoi usare l'API. Bastano numero, data e aeroporti.</p>
       <div class="two"><div><label class="f" for="mN">Volo</label><input class="in" id="mN" placeholder="LH5190" autocapitalize="characters" autocomplete="off" required></div><div><label class="f" for="mD">Data</label><input class="in" id="mD" type="date" value="${todayLocal()}" required></div></div>
-      <div class="two"><div><label class="f" for="mF">Da (IATA)</label><input class="in" id="mF" placeholder="MUC" maxlength="3" autocapitalize="characters" autocomplete="off" required></div><div><label class="f" for="mT">A (IATA)</label><input class="in" id="mT" placeholder="LIN" maxlength="3" autocapitalize="characters" autocomplete="off" required></div></div>
+      <div class="two"><div><label class="f" for="mF">Da</label><input class="in" id="mF" placeholder="Monaco o MUC" autocomplete="off" autocorrect="off" spellcheck="false" required></div><div><label class="f" for="mT">A</label><input class="in" id="mT" placeholder="Milano o LIN" autocomplete="off" autocorrect="off" spellcheck="false" required></div></div>
       <div class="two"><div><label class="f" for="m1">Partenza (facolt.)</label><input class="in" id="m1" type="time"></div><div><label class="f" for="m2">Arrivo (facolt.)</label><input class="in" id="m2" type="time"></div></div>
       <div class="two"><div><label class="f" for="mA">Aereo (facolt.)</label><input class="in" id="mA" placeholder="A320"></div><div><label class="f" for="mS">Posto (facolt.)</label><input class="in" id="mS" placeholder="12A" autocapitalize="characters"></div></div>
       <div class="btns"><button class="btn p" type="submit">Aggiungi</button></div><p class="hint" id="mE" style="color:var(--bad)"></p></form>`;
-    const city1 = (id) => { const el = $(id); el.oninput = () => { const a = DB[el.value.toUpperCase()]; el.title = a ? a[1] : ''; }; };
-    city1('#mF'); city1('#mT');
+    aptPicker($('#mF'), false); aptPicker($('#mT'), false);
     $('#mf').onsubmit = async e => {
       e.preventDefault(); await dbReady;
-      const num = $('#mN').value.replace(/\s+/g, '').toUpperCase(), date = $('#mD').value, from = $('#mF').value.toUpperCase().trim(), to = $('#mT').value.toUpperCase().trim();
+      const num = $('#mN').value.replace(/\s+/g, '').toUpperCase(), date = $('#mD').value, from = aptCodes($('#mF'), false)[0] || $('#mF').value.toUpperCase().trim(), to = aptCodes($('#mT'), false)[0] || $('#mT').value.toUpperCase().trim();
       const m = num.match(/^([A-Z0-9]{2})(\d+[A-Z]?)$/) || num.match(/^([A-Z]{3})(\d+[A-Z]?)$/) || [null, '', num];
       const t1 = $('#m1').value, t2 = $('#m2').value;
       try {

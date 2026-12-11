@@ -127,7 +127,7 @@ L'icona predefinita è "Mappa": una mappa scura con la rotta luminosa e l'aereo 
   - in basso: matita per modificare, ··· per aggiornare o eliminare, Condividi.
 - **Aggiungi** (lente):
   - **Cerca → Per numero di volo**: numero e data (2 unità API);
-  - **Cerca → Per tratta**: aeroporto di partenza, di arrivo e data; mostra tutti i voli diretti di quel giorno (4 unità API);
+  - **Cerca → Per tratta**: scrivi città o aeroporto (anche in italiano: Milano, Londra, Monaco…) e scegli dall'elenco, poi la data; mostra tutti i voli diretti di quel giorno. Usa 4 unità API per ogni aeroporto di partenza: "Milano · tutti gli aeroporti" cerca su Linate, Malpensa e Bergamo (12 unità);
   - **A mano** oppure **Importa**.
 - **Aeroporti sul globo**: ogni aeroporto dei tuoi voli ha la sua sigla (LIN, MUC…). Toccala, o tocca il nome dell'aeroporto nel dettaglio di un volo, per vedere tutti i voli da e per quell'aeroporto, con partenze, arrivi, destinazioni collegate (anch'esse toccabili) e compagnie. Quando le sigle sono troppo vicine, quelle meno importanti si nascondono: avvicina il globo per vederle tutte.
 - **Foto dell'aereo** nel dettaglio del volo, quando si conosce la registrazione (per esempio D-AIZA). Per i voli futuri si carica da sola; per gli altri tocca **Mostra foto** (2 unità API, poi resta salvata). Le foto arrivano da fonti esterne con licenza libera: l'autore è indicato sotto la foto e a volte l'aereo può non corrispondere.
